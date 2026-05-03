@@ -1,0 +1,5 @@
+[build]
+build = "pnpm rebuild && pnpm run build"
+
+[phases.setup]
+nixpkgs = ["nodejs_20", "gcc"]
