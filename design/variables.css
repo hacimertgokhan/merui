@@ -1,0 +1,80 @@
+:root {
+  /* ── Logo Palette: Lavender · Mint · Deep Navy ───────────── */
+  --color-primary:            #9D91D6;   /* Lavender — CTA, links             */
+  --color-primary-hover:      #B3A9E2;   /* Light Lavender — hover            */
+  --color-mint:               #7EC8B8;   /* Mint Teal — secondary accent      */
+  --color-mint-hover:         #96D8CA;   /* Light Mint — hover                */
+
+  /* Aliases used across components */
+  --color-midnight-blue:      #9D91D6;
+  --color-sky-blue:           #B3A9E2;
+  --color-deep-harbor:        #9D91D6;
+  --color-iceberg-blue:       #7EC8B8;
+  --color-pale-arctic:        #181B2E;   /* Dark navy tint — hover bg         */
+  --color-cerulean-haze:      #6870A0;   /* Muted blue-gray — secondary icons */
+  --color-carbon-gray:        #8890B0;   /* Body secondary text               */
+  --color-pine-green:         #7EC8B8;   /* Mint — positive semantic          */
+  --color-rosewood-red:       #D4837A;   /* Terra — error / warning           */
+  --color-golden-ochre:       #C9A86A;   /* Amber accent                      */
+
+  /* ── Surfaces ────────────────────────────────────────────── */
+  --color-page-background:    #0C0D18;   /* Deep Navy Dark                    */
+  --color-off-black-text:     #E0E2F0;   /* Primary text (light on dark)      */
+  --color-medium-gray:        #454B68;   /* Muted — placeholder, dim borders  */
+  --color-light-gray-border:  #21263E;   /* Subtle border                     */
+  --color-white-surface:      #13152A;   /* Card / elevated surface           */
+  --color-dark-editor-surface:#080910;   /* Code editor bg                    */
+  --color-input-background:   #10121F;   /* Form field bg                     */
+  --color-dark-modal-background:#10121F;
+  --color-accent-blue-shadow: #07080F;
+
+  /* ── Semantic shorthand ──────────────────────────────────── */
+  --surface-card:     rgba(18, 20, 40, 0.88);
+  --surface-raised:   rgba(23, 26, 50, 0.92);
+  --border-subtle:    rgba(120, 110, 195, 0.28);
+  --border-dim:       rgba(120, 110, 195, 0.15);
+
+  /* ── Typography ──────────────────────────────────────────── */
+  --font-writer:       'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --font-zed-mono:     'IBM Plex Mono', ui-monospace, 'Cascadia Code', Menlo, monospace;
+  --font-plex-serif:   'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --font-ui-monospace: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+
+  --text-caption:       10px;
+  --leading-caption:    1.1;
+  --tracking-caption:   -0.25px;
+  --text-heading:       26px;
+  --leading-heading:    1.25;
+  --tracking-heading:   -0.52px;
+  --text-display:       48px;
+  --leading-display:    1.1;
+  --tracking-display:   -0.96px;
+
+  --font-weight-w340:   300;
+  --font-weight-regular:400;
+  --font-weight-bold:   600;
+
+  /* ── Spacing ─────────────────────────────────────────────── */
+  --spacing-4:   4px;  --spacing-6:   6px;  --spacing-8:   8px;
+  --spacing-10:  10px; --spacing-12:  12px; --spacing-14:  14px;
+  --spacing-16:  16px; --spacing-20:  20px; --spacing-24:  24px;
+  --spacing-32:  32px; --spacing-36:  36px; --spacing-40:  40px;
+  --spacing-48:  48px; --spacing-224: 224px;
+  --section-gap: 64px;
+
+  /* ── Shape ───────────────────────────────────────────────── */
+  --radius-sm:      2px;  --radius-md:    6px;
+  --radius-3xl:     32px; --radius-3xl-2: 40px;
+  --radius-cards:   8px;  --radius-buttons: 8px;
+  --radius-default: 6px;
+
+  /* ── Shadows ─────────────────────────────────────────────── */
+  --shadow-subtle:   rgba(0,0,0,0.4)  0px -2px 0px 0px inset;
+  --shadow-subtle-2: rgba(0,0,0,0.25) 0px -2px 0px 0px inset;
+  --shadow-subtle-3: rgba(0,0,0,0.6)  0px -2px 0px 0px inset,
+                     rgba(157, 145, 214, 0.2) 0px 1px 6px 0px;
+  --shadow-subtle-4: rgba(0,0,0,0.4)  0px 4px 16px 0px,
+                     rgba(0,0,0,0.25) 0px 1px 4px -1px;
+  --shadow-md:       rgba(0,0,0,0.6)  0px 12px 24px -4px,
+                     rgba(0,0,0,0.35) 0px 4px 8px -4px;
+}
