@@ -44,6 +44,12 @@ public static class Desktop
     [DllImport(Lib, EntryPoint = "mer_notification_center")] public static extern int NotificationCenter([MarshalAs(UnmanagedType.LPUTF8Str)] string trigger, [MarshalAs(UnmanagedType.LPUTF8Str)] string items);
     [DllImport(Lib, EntryPoint = "mer_drawer")] public static extern int Drawer([MarshalAs(UnmanagedType.LPUTF8Str)] string trigger, [MarshalAs(UnmanagedType.LPUTF8Str)] string title, [MarshalAs(UnmanagedType.LPUTF8Str)] string items);
     [DllImport(Lib, EntryPoint = "mer_data_grid")] public static extern int DataGrid([MarshalAs(UnmanagedType.LPUTF8Str)] string headers, [MarshalAs(UnmanagedType.LPUTF8Str)] string rows, int index);
+    [DllImport(Lib, EntryPoint = "mer_menu_bar")] public static extern int MenuBar([MarshalAs(UnmanagedType.LPUTF8Str)] string menus);
+    [DllImport(Lib, EntryPoint = "mer_status_bar")] public static extern int StatusBar([MarshalAs(UnmanagedType.LPUTF8Str)] string message, [MarshalAs(UnmanagedType.LPUTF8Str)] string detail);
+    [DllImport(Lib, EntryPoint = "mer_list_view")] public static extern int ListView([MarshalAs(UnmanagedType.LPUTF8Str)] string items, int index);
+    [DllImport(Lib, EntryPoint = "mer_timeline")] public static extern int Timeline([MarshalAs(UnmanagedType.LPUTF8Str)] string items, int index);
+    [DllImport(Lib, EntryPoint = "mer_carousel")] public static extern int Carousel([MarshalAs(UnmanagedType.LPUTF8Str)] string paths, int index);
+    [DllImport(Lib, EntryPoint = "mer_image_viewer")] public static extern int ImageViewer([MarshalAs(UnmanagedType.LPUTF8Str)] string path, int zoom);
     [DllImport(Lib, EntryPoint = "mer_heading")] public static extern int Heading([MarshalAs(UnmanagedType.LPUTF8Str)] string text);
     [DllImport(Lib, EntryPoint = "mer_label")] public static extern int Label([MarshalAs(UnmanagedType.LPUTF8Str)] string text);
     [DllImport(Lib, EntryPoint = "mer_button")] public static extern int Button([MarshalAs(UnmanagedType.LPUTF8Str)] string text);

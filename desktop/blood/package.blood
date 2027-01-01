@@ -1,6 +1,6 @@
 Package {
     name: "merui"
-    version: "0.8.0"
+    version: "0.9.0"
     ffi: Ffi {
         symbols: ["mer_*"]
         linux: Link { lib_dirs: ["lib"], libs: ["merui"] }

@@ -66,6 +66,16 @@ int32_t mer_combobox(const char *title, const char *items, int32_t index);
 int32_t mer_notification_center(const char *trigger, const char *items);
 int32_t mer_drawer(const char *trigger, const char *title, const char *items);
 int32_t mer_data_grid(const char *headers, const char *rows, int32_t index);
+/* Menu groups use LF, with a heading and commands separated by |.
+   Command, list, timeline and carousel indices start at zero.
+   Images use local paths. Separate carousel paths with |.
+   Viewer zoom is 100..300 percent of the fitted image. */
+int32_t mer_menu_bar(const char *menus);
+int32_t mer_status_bar(const char *message, const char *detail);
+int32_t mer_list_view(const char *items, int32_t index);
+int32_t mer_timeline(const char *items, int32_t index);
+int32_t mer_carousel(const char *paths, int32_t index);
+int32_t mer_image_viewer(const char *path, int32_t zoom);
 int32_t mer_heading(const char *text);
 int32_t mer_label(const char *text);
 int32_t mer_button(const char *title);

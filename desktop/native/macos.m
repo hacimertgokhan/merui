@@ -57,7 +57,18 @@ static BOOL dark(NSView *view) {
 - (void)present:(NSButton *)sender;
 @end
 
+@interface MerMedia : NSStackView
+@property(nonatomic) int32_t handle, current;
+@property(nonatomic) BOOL zoomable;
+@property(nonatomic,copy) NSArray<NSImage *> *images;
+@property(nonatomic,strong) NSScrollView *viewport;
+@property(nonatomic,strong) NSImageView *picture;
+@property(nonatomic,strong) NSTextField *caption;
+@property(nonatomic,strong) NSButton *back, *next;
+- (BOOL)displayValue:(int32_t)value;
+@end
 @interface MerList : NSTableView <NSTableViewDataSource,NSTableViewDelegate>
+@property(nonatomic) BOOL timeline;
 @property(nonatomic,copy) NSArray *rows;
 @property(nonatomic,copy) NSArray<NSNumber *> *order;
 @property(nonatomic,copy) NSArray *pages;
@@ -579,6 +590,7 @@ static NSColor *rgbColor(int32_t rgb) {
 
 int32_t mer_value(int32_t handle) {
     NSView *v = app.controls[@(handle)];
+    if ([v isKindOfClass:MerMedia.class]) return [(MerMedia *)v current];
     if ([v isKindOfClass:MerNav.class]) return [(MerNav *)v current];
     if ([v isKindOfClass:MerLoading.class]) return !v.hidden;
     if ([v isKindOfClass:NSColorWell.class]) {
@@ -631,6 +643,7 @@ int32_t mer_value(int32_t handle) {
 int32_t mer_set_value(int32_t handle,int32_t value) {
     NSView *v = app.controls[@(handle)];
     if (!v || value < 0 || app.answers[@(handle)]) return 0;
+    if ([v isKindOfClass:MerMedia.class]) return [(MerMedia *)v displayValue:value];
     if ([v isKindOfClass:MerNav.class]) {
         MerNav *nav = (MerNav *)v;
         if (nav.caption ? (value<1 || value>nav.count) : value>=nav.count) return 0;
@@ -917,6 +930,10 @@ int32_t mer_tabs(const char *items,const char *pages,int32_t index) {
 @implementation MerList
 - (NSInteger)numberOfRowsInTableView:(NSTableView *)table { return self.rows.count; }
 - (NSView *)tableView:(NSTableView *)table viewForTableColumn:(NSTableColumn *)column row:(NSInteger)row {
+    if (self.timeline) {
+        NSString *mark = row<self.selectedRow ? @"✓" : (row==self.selectedRow ? @"●" : @"○");
+        return [NSTextField labelWithString:[NSString stringWithFormat:@"%@   %@",mark,self.rows[row][0]]];
+    }
     if (self.order) row = self.order[row].integerValue;
     return [NSTextField labelWithString:self.rows[row][[(NSString *)column.identifier integerValue]]];
 }
@@ -939,6 +956,14 @@ int32_t mer_tabs(const char *items,const char *pages,int32_t index) {
 }
 - (void)tableViewSelectionDidChange:(NSNotification *)notification {
     if (self.selectedRow < 0) return;
+    if (self.timeline) {
+        for (NSInteger i=0;i<self.numberOfRows;i++) {
+            NSTextField *cell = [self viewAtColumn:0 row:i makeIfNecessary:NO];
+            if (!cell) continue;
+            NSString *mark = i<self.selectedRow ? @"✓" : (i==self.selectedRow ? @"●" : @"○");
+            cell.stringValue = [NSString stringWithFormat:@"%@   %@",mark,self.rows[i][0]];
+        }
+    }
     if (self.pages) self.detail.stringValue = self.pages[self.selectedRow];
     if (!self.silent && self.tag > 0) [app activate:self];
 }
@@ -1648,4 +1673,150 @@ int32_t mer_notification_center(const char *trigger,const char *items) {
 }
 int32_t mer_drawer(const char *trigger,const char *title,const char *items) {
     return overlay(trigger,title,items,NO);
+}
+
+int32_t mer_menu_bar(const char *menus) {
+    @autoreleasepool {
+        NSArray *lines = [string(menus) componentsSeparatedByString:@"\n"];
+        if (!app || !lines.count) return 0;
+        NSStackView *bar = [NSStackView new];
+        NSMutableArray<NSMenuItem *> *commands = [NSMutableArray array];
+        for (NSString *line in lines) {
+            NSArray *parts = [line componentsSeparatedByString:@"|"];
+            if (parts.count<2 || [parts containsObject:@""]) return 0;
+            NSPopUpButton *menu = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:YES];
+            menu.bordered = NO;
+            [menu.menu addItemWithTitle:parts[0] action:nil keyEquivalent:@""];
+            for (NSUInteger i=1;i<parts.count;i++) {
+                NSMenuItem *item = [menu.menu addItemWithTitle:parts[i] action:@selector(choose:) keyEquivalent:@""];
+                item.target = app;
+                item.tag = commands.count;
+                [commands addObject:item];
+            }
+            [bar addArrangedSubview:menu];
+        }
+        [bar addArrangedSubview:[NSView new]];
+        int32_t key = add(bar);
+        if (!key) return 0;
+        for (NSMenuItem *item in commands) item.representedObject = @(key);
+        app.answers[@(key)] = @(-1);
+        return key;
+    }
+}
+
+int32_t mer_status_bar(const char *message,const char *detail) {
+    @autoreleasepool {
+        if (!app || !string(message) || !string(detail)) return 0;
+        NSTextField *left = [NSTextField labelWithString:string(message)];
+        NSTextField *right = [NSTextField labelWithString:string(detail)];
+        left.font = right.font = [NSFont systemFontOfSize:12];
+        right.textColor = NSColor.secondaryLabelColor;
+        left.lineBreakMode = right.lineBreakMode = NSLineBreakByTruncatingTail;
+        NSStackView *line = [NSStackView stackViewWithViews:@[left,[NSView new],right]];
+        line.edgeInsets = NSEdgeInsetsMake(6,10,6,10);
+        int32_t key = add(line);
+        if (key) app.controls[@(key)] = left;
+        return key;
+    }
+}
+
+static int32_t listControl(const char *items,int32_t index,BOOL timeline) {
+    @autoreleasepool {
+        NSArray *labels = options(items,index);
+        if (!labels) return 0;
+        NSMutableArray *rows = [NSMutableArray array];
+        for (NSString *label in labels) [rows addObject:@[label]];
+        int32_t key = listView(@[@"Items"],rows,nil,index);
+        if (!key) return 0;
+        MerList *list = (MerList *)app.controls[@(key)];
+        list.headerView = nil;
+        list.timeline = timeline;
+        list.usesAlternatingRowBackgroundColors = !timeline;
+        list.silent = YES;
+        [list reloadData];
+        mer_set_value(key,index);
+        return key;
+    }
+}
+int32_t mer_list_view(const char *items,int32_t index) { return listControl(items,index,NO); }
+int32_t mer_timeline(const char *items,int32_t index) { return listControl(items,index,YES); }
+
+@implementation MerMedia
+- (BOOL)displayValue:(int32_t)value {
+    if (self.zoomable ? (value<100 || value>300) : (value<0 || value>=(NSInteger)self.images.count)) return NO;
+    self.current = value;
+    NSImage *image = self.images[self.zoomable ? 0 : value];
+    self.picture.image = image;
+    self.caption.stringValue = self.zoomable ? [NSString stringWithFormat:@"%d%%",value] :
+        [NSString stringWithFormat:@"%d of %ld",value+1,(long)self.images.count];
+    self.back.enabled = !self.zoomable || value>100;
+    self.next.enabled = !self.zoomable || value<300;
+    NSSize size = self.viewport.contentSize;
+    CGFloat scale = MIN(size.width/image.size.width,size.height/image.size.height);
+    if (self.zoomable) scale *= value/100.0;
+    NSSize frame = NSMakeSize(MAX(size.width,round(scale*image.size.width)),MAX(size.height,round(scale*image.size.height)));
+    [self.picture setFrameSize:frame];
+    [self.viewport.contentView scrollToPoint:NSMakePoint((frame.width-size.width)/2,(frame.height-size.height)/2)];
+    [self.viewport reflectScrolledClipView:self.viewport.contentView];
+    return YES;
+}
+- (void)step:(NSButton *)sender {
+    int32_t count = (int32_t)self.images.count;
+    int32_t value = self.zoomable ? MAX(100,MIN(300,self.current+(int32_t)sender.tag*25))
+                                  : (self.current+(int32_t)sender.tag+count)%count;
+    if (value==self.current || ![self displayValue:value]) return;
+    if (!NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion) {
+        self.picture.alphaValue = .5;
+        [NSAnimationContext runAnimationGroup:^(NSAnimationContext *ctx){
+            ctx.duration = .18;
+            self.picture.animator.alphaValue = 1;
+        } completionHandler:nil];
+    }
+    app.event = self.handle;
+    [app wake];
+}
+@end
+static int32_t mediaView(NSArray<NSString *> *paths,int32_t value,BOOL zoomable) {
+    if (!app || !paths.count || (zoomable && (value<100 || value>300))) return 0;
+    NSMutableArray *images = [NSMutableArray array];
+    for (NSString *path in paths) {
+        NSImage *image = [[NSImage alloc] initWithContentsOfFile:path];
+        if (!image.isValid || image.size.width<=0 || image.size.height<=0) return 0;
+        [images addObject:image];
+    }
+    MerMedia *media = [MerMedia new];
+    media.orientation = NSUserInterfaceLayoutOrientationVertical;
+    media.images = images;
+    media.zoomable = zoomable;
+    CGFloat width = app.card ? 412 : 444;
+    NSRect bounds = NSMakeRect(0,0,width,240);
+    NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:bounds];
+    scroll.drawsBackground = NO;
+    scroll.scrollerStyle = NSScrollerStyleOverlay;
+    scroll.hasVerticalScroller = scroll.hasHorizontalScroller = zoomable;
+    scroll.autohidesScrollers = YES;
+    media.viewport = scroll;
+    media.picture = [[NSImageView alloc] initWithFrame:bounds];
+    media.picture.imageScaling = NSImageScaleProportionallyUpOrDown;
+    scroll.documentView = media.picture;
+    [scroll.heightAnchor constraintEqualToConstant:240].active = YES;
+    [scroll.widthAnchor constraintEqualToConstant:width].active = YES;
+    [media addArrangedSubview:scroll];
+    media.back = [NSButton buttonWithTitle:zoomable ? @"−" : @"Previous" target:media action:@selector(step:)];
+    media.next = [NSButton buttonWithTitle:zoomable ? @"+" : @"Next" target:media action:@selector(step:)];
+    media.back.accessibilityLabel = zoomable ? @"Zoom out" : @"Previous image";
+    media.next.accessibilityLabel = zoomable ? @"Zoom in" : @"Next image";
+    media.back.tag = -1;
+    media.next.tag = 1;
+    media.caption = [NSTextField labelWithString:@""];
+    [media addArrangedSubview:[NSStackView stackViewWithViews:@[media.back,media.caption,media.next]]];
+    media.handle = add(media);
+    [media displayValue:value];
+    return media.handle;
+}
+int32_t mer_carousel(const char *paths,int32_t index) {
+    @autoreleasepool { return mediaView(options(paths,index),index,NO); }
+}
+int32_t mer_image_viewer(const char *path,int32_t zoom) {
+    @autoreleasepool { return string(path).length ? mediaView(@[string(path)],zoom,YES) : 0; }
 }

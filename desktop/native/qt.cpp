@@ -5,7 +5,7 @@
 #include <memory>
 
 namespace {
-enum class Kind { Text, Button, Check, Toggle, Field, Progress, Slider, Select, Segments, Combo, Tags, Grid, Crumb, Paging, File, Loading, Color, Time, Stepper, Radio, Tree, Split, Date, Calendar, Command, Accordion, Modal, Tabs, Table, Sidebar, Rule };
+enum class Kind { Text, Button, Check, Toggle, Field, Progress, Slider, Select, Segments, List, Media, Status, Combo, Tags, Grid, Crumb, Paging, File, Loading, Color, Time, Stepper, Radio, Tree, Split, Date, Calendar, Command, Accordion, Modal, Tabs, Table, Sidebar, Rule };
 struct Control { QWidget *widget; Kind kind; };
 struct Session final : QObject {
     bool eventFilter(QObject *object, QEvent *event) override {
@@ -351,10 +351,89 @@ static void updateNav(QWidget *widget,Kind kind,int value) {
             button->setChecked(button->property("index").toInt()==value);
     }
 }
+class MediaView final : public QWidget {
+    QScrollArea *area = new QScrollArea;
+    QLabel *picture = new QLabel;
+    QLabel *caption = new QLabel;
+    QPushButton *back = new QPushButton;
+    QPushButton *next = new QPushButton;
+    QList<QPixmap> images;
+    bool zoomable;
+    void render() {
+        const auto &image = images.at(zoomable ? 0 : current);
+        const auto bounds = area->viewport()->size();
+        if (bounds.isEmpty()) return;
+        auto size = image.size().scaled(bounds,Qt::KeepAspectRatio);
+        if (zoomable) size *= current/100.0;
+        picture->resize(size);
+        picture->setPixmap(image.scaled(size,Qt::KeepAspectRatio,Qt::SmoothTransformation));
+        for (auto *bar:{area->horizontalScrollBar(),area->verticalScrollBar()})
+            bar->setValue(bar->maximum()/2);
+    }
+    void resizeEvent(QResizeEvent *event) override {
+        QWidget::resizeEvent(event);
+        render();
+    }
+    void showEvent(QShowEvent *event) override {
+        QWidget::showEvent(event);
+        render();
+    }
+public:
+    int current = 0;
+    int handle = 0;
+    MediaView(const QList<QPixmap> &pictures,bool viewer):images(pictures),zoomable(viewer) {
+        auto *layout = new QVBoxLayout(this);
+        layout->setContentsMargins(0,0,0,0);
+        area->setFixedHeight(240);
+        area->setFrameShape(QFrame::NoFrame);
+        area->setAlignment(Qt::AlignCenter);
+        area->setWidget(picture);
+        layout->addWidget(area);
+        auto *bar = new QHBoxLayout;
+        bar->addStretch();
+        back->setText(viewer ? "Zoom out" : "Previous");
+        next->setText(viewer ? "Zoom in" : "Next");
+        bar->addWidget(back);
+        bar->addWidget(caption);
+        bar->addWidget(next);
+        bar->addStretch();
+        layout->addLayout(bar);
+        for (auto *button:{back,next}) {
+            connect(button,&QPushButton::clicked,this,[this,button]{
+                const int step = button==back ? -1 : 1;
+                const int count = int(images.size());
+                int value = zoomable ? qBound(100,current+step*25,300) : (current+step+count)%count;
+                if (value==current || !display(value)) return;
+                if (style()->styleHint(QStyle::SH_Widget_Animate)) {
+                    auto *effect = new QGraphicsOpacityEffect(picture);
+                    picture->setGraphicsEffect(effect);
+                    auto *fade = new QPropertyAnimation(effect,"opacity",effect);
+                    fade->setStartValue(0.5);
+                    fade->setEndValue(1.0);
+                    fade->setDuration(180);
+                    fade->start(QAbstractAnimation::DeleteWhenStopped);
+                }
+                post(handle);
+            });
+        }
+    }
+    bool display(int value) {
+        if (zoomable ? (value<100 || value>300) : (value<0 || value>=images.size())) return false;
+        current = value;
+        caption->setText(zoomable ? QString::number(value)+"%" :
+                         QString("%1 of %2").arg(value+1).arg(int(images.size())));
+        back->setEnabled(!zoomable || value>100);
+        next->setEnabled(!zoomable || value<300);
+        render();
+        return true;
+    }
+};
 int32_t mer_value(int32_t id) {
     auto [w,k] = get(id);
     if (!w) return -1;
     switch(k) {
+        case Kind::Media: return static_cast<MediaView*>(w)->current;
+        case Kind::List: return static_cast<QListWidget*>(w)->currentRow();
         case Kind::Color: return w->property("rgb").toInt();
         case Kind::Time: return static_cast<QTimeEdit*>(w)->time().msecsSinceStartOfDay()/60000;
         case Kind::Stepper: return static_cast<QSpinBox*>(w)->value();
@@ -393,11 +472,27 @@ int32_t mer_value(int32_t id) {
         default: return -1;
     }
 }
+static void refreshTimeline(QListWidget *list) {
+    int current = list->currentRow();
+    for (int i=0;i<list->count();i++) {
+        auto *item = list->item(i);
+        QChar mark(i<current ? 0x2713 : (i==current ? 0x25cf : 0x25cb));
+        item->setText(QString(mark)+"   "+item->data(Qt::UserRole).toString());
+    }
+}
 int32_t mer_set_value(int32_t id,int32_t value) {
     auto [w,k] = get(id);
     if (!w || value<0) return 0;
     QSignalBlocker guard(w);
     switch(k) {
+        case Kind::Media: return static_cast<MediaView*>(w)->display(value);
+        case Kind::List: {
+            auto *list = static_cast<QListWidget*>(w);
+            if (value>=list->count()) return 0;
+            list->setCurrentRow(value);
+            if (list->property("timeline").toBool()) refreshTimeline(list);
+            break;
+        }
         case Kind::Crumb: case Kind::Paging: {
             int count = w->property("count").toInt();
             if (k==Kind::Paging ? (value<1 || value>count) : value>=count) return 0;
@@ -496,6 +591,7 @@ int32_t mer_set_text(int32_t id,const char *text) {
     auto [w,k] = get(id);
     if (!w || !text) return 0;
     auto s = QString::fromUtf8(text);
+    if (k==Kind::Status) { w->findChild<QLabel*>("message")->setText(s); return 1; }
     if (k==Kind::Tags) return static_cast<TagEditor*>(w)->setTags(s);
     if (k==Kind::Combo) static_cast<QComboBox*>(w)->setEditText(s);
     else if (k==Kind::Text) static_cast<QLabel*>(w)->setText(s);
@@ -518,7 +614,7 @@ int32_t mer_read(int32_t id,char *out,size_t cap) {
 }
 int32_t mer_enable(int32_t id,int32_t enabled) {
     auto [w,k] = get(id);
-    if (!w || k==Kind::Text || k==Kind::Loading || k==Kind::Progress || k==Kind::Rule) return 0;
+    if (!w || k==Kind::Status || k==Kind::Text || k==Kind::Loading || k==Kind::Progress || k==Kind::Rule) return 0;
     w->setEnabled(enabled!=0);
     return 1;
 }
@@ -1275,4 +1371,81 @@ int32_t mer_notification_center(const char *trigger,const char *items) {
 }
 int32_t mer_drawer(const char *trigger,const char *title,const char *items) {
     return overlay(trigger,title,items,false);
+}
+
+int32_t mer_menu_bar(const char *menus) {
+    if (!ui || !menus) return 0;
+    auto bar = std::make_unique<QMenuBar>();
+    bar->setNativeMenuBar(false);
+    bar->setProperty("answer",-1);
+    int index = 0;
+    for (const auto &line:QString::fromUtf8(menus).split('\n')) {
+        auto parts = line.split('|');
+        if (parts.size()<2 || parts.contains(QString())) return 0;
+        auto *menu = bar->addMenu(parts.takeFirst().replace("&","&&"));
+        for (auto command:parts) menu->addAction(command.replace("&","&&"))->setData(index++);
+    }
+    auto *widget = bar.release();
+    int id = add(widget,Kind::Command);
+    if (id) QObject::connect(widget,&QMenuBar::triggered,widget,[=](QAction *action){
+        if (!action->data().isValid()) return;
+        widget->setProperty("answer",action->data());
+        post(id);
+    });
+    return id;
+}
+int32_t mer_status_bar(const char *message,const char *detail) {
+    if (!ui || !message || !detail) return 0;
+    auto *bar = new QStatusBar;
+    bar->setSizeGripEnabled(false);
+    auto *left = copyLabel(message,"caption");
+    left->setObjectName("message");
+    bar->addWidget(left,1);
+    bar->addPermanentWidget(copyLabel(detail,"caption"));
+    return add(bar,Kind::Status);
+}
+static int listControl(const char *items,int index,bool timeline) {
+    auto labels = choices(items);
+    if (!ui || index<0 || index>=labels.size()) return 0;
+    auto *list = new QListWidget;
+    list->setProperty("timeline",timeline);
+    list->setFixedHeight(qMin(230,int(labels.size())*34+14));
+    list->addItems(labels);
+    list->setCurrentRow(index);
+    if (timeline) {
+        for (int i=0;i<list->count();i++) list->item(i)->setData(Qt::UserRole,labels[i]);
+        refreshTimeline(list);
+    }
+    int id = add(list,Kind::List);
+    if (id) QObject::connect(list,&QListWidget::currentRowChanged,list,[=](int row){
+        if (row<0) return;
+        if (timeline) refreshTimeline(list);
+        post(id);
+    });
+    return id;
+}
+int32_t mer_list_view(const char *items,int32_t index) { return listControl(items,index,false); }
+int32_t mer_timeline(const char *items,int32_t index) { return listControl(items,index,true); }
+
+static int mediaView(const QStringList &paths,int value,bool zoomable) {
+    if (!ui || paths.isEmpty() || (zoomable ? (value<100 || value>300) : (value<0 || value>=paths.size()))) return 0;
+    QList<QPixmap> images;
+    for (const auto &path:paths) {
+        QPixmap image(path);
+        if (image.isNull()) return 0;
+        images.append(image);
+    }
+    auto *media = new MediaView(images,zoomable);
+    int id = add(media,Kind::Media);
+    if (id) {
+        media->handle = id;
+        media->display(value);
+    }
+    return id;
+}
+int32_t mer_carousel(const char *paths,int32_t index) {
+    return mediaView(choices(paths),index,false);
+}
+int32_t mer_image_viewer(const char *path,int32_t zoom) {
+    return path ? mediaView({QString::fromUtf8(path)},zoom,true) : 0;
 }

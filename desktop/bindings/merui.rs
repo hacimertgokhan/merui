@@ -40,6 +40,12 @@ unsafe extern "C" {
     pub fn mer_notification_center(trigger: *const c_char, items: *const c_char) -> i32;
     pub fn mer_drawer(trigger: *const c_char, title: *const c_char, items: *const c_char) -> i32;
     pub fn mer_data_grid(headers: *const c_char, rows: *const c_char, index: i32) -> i32;
+    pub fn mer_menu_bar(menus: *const c_char) -> i32;
+    pub fn mer_status_bar(message: *const c_char, detail: *const c_char) -> i32;
+    pub fn mer_list_view(items: *const c_char, index: i32) -> i32;
+    pub fn mer_timeline(items: *const c_char, index: i32) -> i32;
+    pub fn mer_carousel(paths: *const c_char, index: i32) -> i32;
+    pub fn mer_image_viewer(path: *const c_char, zoom: i32) -> i32;
     pub fn mer_heading(text: *const c_char) -> i32;
     pub fn mer_label(text: *const c_char) -> i32;
     pub fn mer_button(text: *const c_char) -> i32;

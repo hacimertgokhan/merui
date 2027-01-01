@@ -62,6 +62,12 @@ public:
     int notification_center(const char *trigger, const char *items) const { return mer_notification_center(trigger, items); }
     int drawer(const char *trigger, const char *title, const char *items) const { return mer_drawer(trigger, title, items); }
     int data_grid(const char *headers, const char *rows, int32_t index) const { return mer_data_grid(headers, rows, index); }
+    int menu_bar(const char *menus) const { return mer_menu_bar(menus); }
+    int status_bar(const char *message, const char *detail) const { return mer_status_bar(message, detail); }
+    int list_view(const char *items, int32_t index) const { return mer_list_view(items, index); }
+    int timeline(const char *items, int32_t index) const { return mer_timeline(items, index); }
+    int carousel(const char *paths, int32_t index) const { return mer_carousel(paths, index); }
+    int image_viewer(const char *path, int32_t zoom) const { return mer_image_viewer(path, zoom); }
     int heading(const char* text) const { return mer_heading(text); }
     int label(const char* text) const { return mer_label(text); }
     int button(const char* text) const { return mer_button(text); }

@@ -1,6 +1,6 @@
 # MerUI Desktop guide
 
-MerUI exposes 51 controls through the [C API](include/merui.h). The Blood, Rust, C++ and C# bindings call the same functions. All commands below start in `desktop/`.
+MerUI exposes 57 controls through the [C API](include/merui.h). The Blood, Rust, C++ and C# bindings call the same functions. All commands below start in `desktop/`.
 
 | Platform | Runtime | Build requirements |
 | --- | --- | --- |
@@ -200,3 +200,13 @@ All six controls emit their handle. Use `mer_value` to read the current value an
 - `mer_combobox("Language", "Blood|Rust|C", 0)` supports completion and custom text. Read the text with `mer_read`. The value is the matching index or −1 for a custom entry.
 - `mer_notification_center("Inbox", "Export ready|New comment")` marks a notification as read when selected. `mer_drawer("Browse", "Library", "Recent|Shared")` opens a side panel. Both emit a handle when you select an item. Read the zero-based index with `mer_value`. Closing without choosing leaves the last result unchanged.
 - `mer_data_grid("Name|Size", "Draft|2\nNotes|12", 0)` uses the same row format as Table. Sort the read-only grid by column header. Selection uses the original row index even after sorting.
+
+### Window controls and images
+
+- `mer_menu_bar("File|New|Open\nView|Zoom in|Zoom out")` creates an in-window menu. Each line starts with a menu name. Commands are numbered from zero across all groups, excluding headings. Read the last command with `mer_value`. The initial value is −1.
+- `mer_status_bar("Saved", "3 files")` displays a message and trailing detail. Change the leading message with `mer_set_text`.
+- `mer_list_view("Personal|Shared|Archive", 0)` and `mer_timeline("Draft|Review|Published", 1)` return the selected index through `mer_value`. Earlier timeline steps show as complete.
+- `mer_carousel("../docs/alpine.jpg|../docs/dusk.jpg", 0)` wraps from the last slide to the first. All images load when the control is created. Missing or unreadable files return a zero handle.
+- `mer_image_viewer("../docs/lunar.jpg", 100)` fits the image at 100%. Zoom up to 300% and scroll to inspect the details. Use `mer_set_value` to update the zoom or carousel index without emitting an event.
+
+Run the image examples from the `desktop` directory, or substitute your own local image paths. The sample images are [Alpine](../docs/alpine.jpg), [Dusk](../docs/dusk.jpg) and [Lunar](../docs/lunar.jpg).

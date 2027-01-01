@@ -9,6 +9,22 @@ static void controls(void) {
     VERIFY(mer_open("Control contract"));
     VERIFY(!mer_open("Duplicate"));
     VERIFY(mer_theme(1) && mer_theme(2) && mer_theme(0) && !mer_theme(3));
+    int menus = mer_menu_bar("File|New|Open\nView|Zoom in|Zoom out");
+    VERIFY(menus && mer_value(menus)==-1 && !mer_menu_bar("File|Open\nView"));
+    int statusBar = mer_status_bar("Saved","3 files");
+    VERIFY(statusBar && mer_set_text(statusBar,"Saving"));
+    int views9[] = {mer_list_view("One|Two",0),mer_timeline("One|Two",0),
+                    mer_carousel("../docs/alpine.jpg|../docs/dusk.jpg",0)};
+    for (int i=0;i<3;i++) {
+        VERIFY(views9[i] && mer_value(views9[i])==0);
+        VERIFY(mer_set_value(views9[i],1) && mer_value(views9[i])==1);
+        VERIFY(!mer_set_value(views9[i],2) && mer_value(views9[i])==1);
+    }
+    int viewer = mer_image_viewer("../docs/lunar.jpg",100);
+    VERIFY(viewer && mer_value(viewer)==100 && mer_set_value(viewer,300));
+    VERIFY(!mer_set_value(viewer,301) && mer_value(viewer)==300);
+    VERIFY(!mer_image_viewer("../docs/lunar.jpg",99) && !mer_carousel("missing.jpg",0));
+    VERIFY(!mer_list_view("One||Two",1) && !mer_timeline("One",1));
     VERIFY(mer_heading("Preferences") && mer_label("Local settings"));
     VERIFY(!mer_end_card() && !mer_card("Invalid","",3));
     for (int i=0;i<3;i++) {
