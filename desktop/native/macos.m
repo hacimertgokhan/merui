@@ -104,8 +104,11 @@ static NSDate *parseDate(NSInteger value) {
     } else if (panel) {
         [(NSView *)panel setHidden:((NSButton *)sender).state == NSControlStateValueOff];
     }
-    if ([sender isKindOfClass:NSSegmentedControl.class] && self.answers[@(sender.tag)])
-        self.answers[@(sender.tag)] = @(((NSSegmentedControl *)sender).selectedSegment);
+    if ([sender isKindOfClass:NSSegmentedControl.class] && self.answers[@(sender.tag)]) {
+        NSSegmentedControl *bar = (NSSegmentedControl *)sender;
+        self.answers[@(sender.tag)] = @(bar.selectedSegment);
+        bar.selectedSegment = -1;
+    }
     NSNumber *key = @(sender.tag);
     NSArray *config = self.actions[key];
     if (config.count == 3) {
@@ -862,7 +865,7 @@ int32_t mer_toolbar(const char *items) {
         NSArray *labels = options(items,0);
         if (!labels) return 0;
         NSSegmentedControl *bar = [NSSegmentedControl segmentedControlWithLabels:labels
-            trackingMode:NSSegmentSwitchTrackingMomentary target:app action:@selector(activate:)];
+            trackingMode:NSSegmentSwitchTrackingSelectOne target:app action:@selector(activate:)];
         bar.segmentStyle = NSSegmentStyleSeparated;
         bar.segmentDistribution = NSSegmentDistributionFillEqually;
         bar.controlSize = NSControlSizeLarge;

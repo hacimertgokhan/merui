@@ -34,6 +34,7 @@ int main(void) {
         int second = mer_check("Documentation updated", 1);
         int bar = mer_progress(50);
         assert(mer_end_card());
+        int toolbar = mer_toolbar("New|Copy|Share");
         int toast = mer_toast("Save","Saved");
         int modal = mer_modal("Review","Publish?","Visible to everyone.","Publish");
         assert(mer_tooltip(toast,"Save changes"));
@@ -58,6 +59,15 @@ int main(void) {
             [view cacheDisplayInRect:view.bounds toBitmapImageRep:bitmap];
             NSData *png = [bitmap representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
             assert([png writeToFile:@"checklist.png" atomically:YES]);
+        }
+        for (int i=0;i<2;i++) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW,100*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+                NSSegmentedControl *bar = (NSSegmentedControl *)[testWindow().contentView viewWithTag:toolbar];
+                bar.selectedSegment = 1;
+                [bar sendAction:bar.action to:bar.target];
+                assert(bar.selectedSegment == -1);
+            });
+            assert(mer_next()==toolbar && mer_value(toolbar)==1);
         }
         click(toast);
         assert(mer_next()==toast);
