@@ -9,6 +9,16 @@ const $ = (id) => document.getElementById(id);
 const repo = "https://github.com/hacimertgokhan/merui";
 const root = repo + "/blob/main/desktop/";
 const icons = {
+  color_picker:
+    "M12 3C7 3 3 7 3 12s4 9 9 9c3 0 3-3 2-4s0-3 2-3h2c5 0 3-11-6-11ZM7 12h.5M10 8h.5M15 8h.5",
+  time_picker: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l4 2",
+  stepper: "M5 3h14v18H5zM5 12h14M10 8l2-2 2 2m-4 8 2 2 2-2",
+  radio_group:
+    "M9 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM6 7h.1M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM13 7h8m-8 10h8",
+  tree_view: "M3 4h6v5H3zM6 9v9h7m-7-6h7m0-2h7v4h-7zm0 6h7v4h-7z",
+  split_view: "M3 4h18v16H3zM12 4v16M7 10l-2 2 2 2m10-4 2 2-2 2",
+  folder: "M3 6h7l2 2h9v12H3zM3 11h18",
+  file: "M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h4",
   date_picker: "M3 6h18v14H3zM3 10h18M8 4v4m8-4v4m-8 7 3 2 5-5",
   calendar: "M3 5h18v16H3zM3 10h18M8 3v4m8-4v4M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1",
   context_menu: "M4 4h16v16H4zM8 8h8M8 12h8M8 16h4",
@@ -342,7 +352,7 @@ const variants = {
   ],
   detail: [
     ["Backup", "Last backup", "Today, 9:41 AM"],
-    ["Version", "App version", "0.5.0"],
+    ["Version", "App version", "0.6.0"],
     ["Plan", "Subscription", "Studio"],
   ],
 };
@@ -361,9 +371,65 @@ function monthView(year, month, selected) {
   }
   return `<div class="monthHead"><strong aria-live="polite">${title}</strong><button aria-label="Previous month" data-step="-1" ${year === 1900 && month === 0 ? "disabled" : ""}>${icon("previous")}</button><button aria-label="Next month" data-step="1" ${year === 9999 && month === 11 ? "disabled" : ""}>${icon("right")}</button></div><div class="days">${[..."SMTWTFS"].map((day) => "<b>" + day + "</b>").join("")}${cells}</div>`;
 }
+
+const swatches = [
+  "#ef5458",
+  "#f48c22",
+  "#26a565",
+  "#3478f6",
+  "#8654d7",
+  "#db458f",
+];
+function clockText(minutes) {
+  return [Math.floor(minutes / 60), minutes % 60]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
+}
+function pathList(items, index, mini) {
+  const paths = items.split("|");
+  function branch(parent) {
+    return paths
+      .map((path, i) => {
+        const split = path.lastIndexOf("/");
+        if ((split < 0 ? "" : path.slice(0, split)) !== parent) return "";
+        const name = escapeHtml(path.slice(split + 1));
+        const children = branch(path);
+        const leaf = `<button data-path="${i}" aria-pressed="${i === index}">${icon(children ? "folder" : "file")}${name}</button>`;
+        if (!children) return `<li>${leaf}</li>`;
+        const open = paths[index].startsWith(path + "/");
+        return `<li><button class="expandPath" aria-expanded="${open}" aria-label="Toggle ${name}">${icon("right")}</button>${leaf}<ul ${open ? "" : "hidden"}>${children}</ul></li>`;
+      })
+      .join("");
+  }
+  if (mini)
+    return `<div class="branchMini"><span>${icon("folder")}Workspace</span><span>${icon("file")}Notes</span></div>`;
+  return `<ul class="pathList">${branch("")}</ul>`;
+}
 function controlMarkup(p, mini = false) {
   const [s, x, y] = p.args;
   switch (p.id) {
+    case "color_picker": {
+      const hex = "#" + x.toString(16).padStart(6, "0");
+      return `<div class="paintPanel">${mini ? "" : `<label>${s}<output>${hex.toUpperCase()}</output><input type="color" value="${hex}" aria-label="Custom color"></label>`}<div>${swatches.map((c) => `<button style="--chip:${c}" data-hex="${c}" aria-pressed="${c === hex}" aria-label="${c}"></button>`).join("")}</div></div>`;
+    }
+    case "time_picker":
+      return mini
+        ? `<span class="dateChip">${icon("time_picker")}${clockText(x)}</span>`
+        : `<label class="dateLine clockLine">${icon("time_picker")}${s}<input type="time" required value="${clockText(x)}"></label>`;
+    case "stepper":
+      return `<div class="counter">${s}<output>${p.args[3]}</output><div><button aria-label="Increase">${icon("right")}</button><button aria-label="Decrease">${icon("right")}</button></div></div>`;
+    case "radio_group":
+      return `<div class="quality" role="radiogroup" aria-label="Export quality">${s
+        .split("|")
+        .map(
+          (name, i) =>
+            `<label><input type="radio" name="quality" value="${i}" ${i === x ? "checked" : ""}>${name}</label>`,
+        )
+        .join("")}</div>`;
+    case "tree_view":
+      return pathList(s, x, mini);
+    case "split_view":
+      return `<div class="twoPane" style="--position:${y}%"><div>${icon("folder")}<span>${s}</span></div><span role="separator" tabindex="0" aria-label="Pane width" aria-orientation="vertical" aria-valuemin="15" aria-valuemax="85" aria-valuenow="${y}"></span><div>${icon("file")}<span>${x}</span></div></div>`;
     case "date_picker": {
       const iso = String(x).replace(/(....)(..)(..)/, "$1-$2-$3");
       return mini
@@ -621,6 +687,127 @@ function preview() {
   }
   const field = stage.querySelector("input,select,button");
   switch (p.id) {
+    case "color_picker": {
+      const colors = stage.querySelectorAll("[data-hex]");
+      field.oninput = () => {
+        a[1] = parseInt(field.value.slice(1), 16);
+        colors.forEach((btn) =>
+          btn.setAttribute("aria-pressed", btn.dataset.hex === field.value),
+        );
+        stage.querySelector("output").textContent = field.value.toUpperCase();
+        change(field.value.toUpperCase());
+      };
+      colors.forEach(
+        (btn) =>
+          (btn.onclick = () => {
+            field.value = btn.dataset.hex;
+            field.oninput();
+          }),
+      );
+      field.oninput();
+      break;
+    }
+    case "time_picker":
+      field.oninput = () => {
+        if (!field.validity.valid) {
+          change("Choose a time");
+          return;
+        }
+        const [h, m] = field.value.split(":").map(Number);
+        a[1] = h * 60 + m;
+        change(clockText(a[1]));
+      };
+      field.oninput();
+      break;
+    case "stepper": {
+      const [up, down] = stage.querySelectorAll("button");
+      const update = (step) => {
+        a[3] = Math.min(a[2], Math.max(a[1], a[3] + step));
+        const output = stage.querySelector("output");
+        output.textContent = a[3];
+        up.disabled = a[3] === a[2];
+        down.disabled = a[3] === a[1];
+        if (step && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+          output.animate(
+            [
+              { opacity: 0.4, transform: "translateY(" + step * 4 + "px)" },
+              { opacity: 1, transform: "none" },
+            ],
+            { duration: 150 },
+          );
+        change(a[3] + " of " + a[2]);
+      };
+      up.onclick = () => update(1);
+      down.onclick = () => update(-1);
+      update(0);
+      break;
+    }
+    case "radio_group": {
+      for (const option of stage.querySelectorAll("input"))
+        option.onchange = () => {
+          a[1] = Number(option.value);
+          change(a[0].split("|")[a[1]]);
+        };
+      change(a[0].split("|")[a[1]]);
+      break;
+    }
+    case "tree_view": {
+      const leaves = stage.querySelectorAll("[data-path]");
+      for (const node of stage.querySelectorAll(".expandPath")) {
+        node.onclick = () => {
+          const list = node.parentElement.querySelector("ul");
+          list.hidden = !list.hidden;
+          node.setAttribute("aria-expanded", !list.hidden);
+        };
+      }
+      for (const leaf of leaves)
+        leaf.onclick = () => {
+          a[1] = Number(leaf.dataset.path);
+          leaves.forEach((btn) =>
+            btn.setAttribute("aria-pressed", btn === leaf),
+          );
+          change(leaf.textContent);
+        };
+      change(a[0].split("|")[a[1]].split("/").pop());
+      break;
+    }
+    case "split_view": {
+      const grip = stage.querySelector('[role="separator"]'),
+        panes = grip.parentElement;
+      const resize = (value) => {
+        a[2] = Math.max(15, Math.min(85, Math.round(value)));
+        panes.style.setProperty("--position", a[2] + "%");
+        grip.setAttribute("aria-valuenow", a[2]);
+        change(a[2] + "% / " + (100 - a[2]) + "%");
+      };
+      grip.onpointerdown = (e) => {
+        if (e.button === 0) {
+          grip.setPointerCapture(e.pointerId);
+          panes.classList.add("dragging");
+        }
+      };
+      grip.onpointermove = (e) => {
+        if (!grip.hasPointerCapture(e.pointerId)) return;
+        const bounds = panes.getBoundingClientRect();
+        resize(((e.clientX - bounds.left) * 100) / bounds.width);
+      };
+      grip.onlostpointercapture = () => panes.classList.remove("dragging");
+      grip.ondblclick = () => resize(50);
+      grip.onkeydown = (e) => {
+        const delta = e.shiftKey ? 10 : 1;
+        const next = {
+          ArrowLeft: a[2] - delta,
+          ArrowRight: a[2] + delta,
+          Home: 15,
+          End: 85,
+        }[e.key];
+        if (next === undefined) return;
+        e.preventDefault();
+        resize(next);
+      };
+      resize(a[2]);
+      break;
+    }
     case "date_picker":
       field.onchange = () => {
         if (!field.validity.valid) {
@@ -1081,7 +1268,7 @@ function render() {
           icon("left") +
           pages[i - 1].name +
           "</a>"
-        : "<span>MerUI 0.5.0</span>") +
+        : "<span>MerUI 0.6.0</span>") +
       (i < pages.length - 1
         ? '<a href="#' +
           pages[i + 1].id +

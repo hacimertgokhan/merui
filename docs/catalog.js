@@ -1,6 +1,57 @@
 // Shared by the documentation and snippet checks. Argument order follows merui.h.
 const controls = [
   [
+    "color_picker",
+    "Color Picker",
+    "Selection",
+    "Choose an accent from the palette or open the system color picker.",
+    ["Accent color", 0x3478f6],
+    "Click the large swatch to mix a custom color. The native control reads and writes a 24-bit sRGB integer without alpha. The preset palette is part of this browser demo.",
+  ],
+  [
+    "time_picker",
+    "Time Picker",
+    "Dates",
+    "Set the time for a daily reminder.",
+    ["Reminder", 570],
+    "Pass minutes since midnight, from 0 through 1439. For example, 9:30 AM is 570. Display formatting follows the platform.",
+  ],
+  [
+    "stepper",
+    "Stepper",
+    "Values",
+    "Adjust a quantity one unit at a time.",
+    ["Copies", 1, 10, 3],
+    "Both limits are inclusive and nonnegative. Use the arrows to change the number of copies. The value stops at each limit.",
+  ],
+  [
+    "radio_group",
+    "Radio Group",
+    "Selection",
+    "Choose one export quality from a set of options.",
+    ["Original|Balanced|Compact", 1],
+    "Separate options with pipes and use a zero-based selection index. Each group maintains its own selection.",
+  ],
+  [
+    "tree_view",
+    "Tree View",
+    "Navigation",
+    "Explore a hierarchy of folders and files.",
+    [
+      "Workspace|Workspace/Design|Workspace/Design/Colors|Workspace/Design/Icons|Workspace/Notes|Archive|Archive/Drafts",
+      2,
+    ],
+    "Use pipes between paths and slashes between levels. List each parent before its children. Open folders with the disclosure arrows. Selection uses the original path index, even when other branches collapse.",
+  ],
+  [
+    "split_view",
+    "Split View",
+    "Structure",
+    "Drag the divider to resize two text panes.",
+    ["Library", "Preview", 40],
+    "The first pane takes 15 to 85 percent of the available width. In the browser, focus the divider and use the arrow keys or press Home and End. Double-click to center it.",
+  ],
+  [
     "date_picker",
     "Date Picker",
     "Dates",
@@ -347,6 +398,12 @@ function example(item, lang, full = false, args = item.args) {
     );
   }
   const action = [
+    "color_picker",
+    "time_picker",
+    "stepper",
+    "radio_group",
+    "tree_view",
+    "split_view",
     "date_picker",
     "calendar",
     "context_menu",

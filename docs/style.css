@@ -1949,3 +1949,327 @@ dialog::backdrop {
     transition: transform 0.18s ease-out;
   }
 }
+
+/* Value controls */
+.paintPanel,
+.counter,
+.quality,
+.pathList,
+.twoPane {
+  width: 100%;
+  padding: 14px;
+  border-radius: 13px;
+  border: 1px solid var(--rule);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+}
+.paintPanel label,
+.paintPanel > div,
+.quality label,
+.counter,
+.branchMini span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.paintPanel label {
+  font-weight: 550;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--rule);
+}
+.paintPanel output,
+.counter output,
+.clockLine input {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.paintPanel output {
+  font-size: 12px;
+  color: var(--sub);
+}
+.paintPanel input[type="color"] {
+  padding: 2px;
+  width: 44px;
+  height: 29px;
+  background: var(--panel);
+  cursor: pointer;
+}
+.paintPanel input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.paintPanel input::-webkit-color-swatch {
+  border: none;
+  border-radius: 6px;
+}
+.paintPanel > div {
+  justify-content: space-between;
+}
+.paintPanel [data-hex] {
+  width: min(30px, 13%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--chip);
+  box-shadow: inset 0 0 0 1px #0001;
+}
+.paintPanel [aria-pressed="true"] {
+  outline: 2px solid var(--chip);
+  outline-offset: 2px;
+}
+.paintPanel button:hover {
+  transform: scale(1.08);
+}
+.clockLine svg,
+.branchMini svg,
+.pathList button[data-path] svg,
+.twoPane svg {
+  color: var(--accent);
+}
+.counter output {
+  font-size: 16px;
+  font-weight: 550;
+}
+.counter > div {
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--rule);
+  background: var(--raised);
+  border-radius: 7px;
+}
+.counter button {
+  display: flex;
+  justify-content: center;
+  width: 31px;
+  height: 21px;
+}
+.counter button:hover:not(:disabled),
+.quality label:hover,
+.pathList button:hover {
+  background: var(--hover);
+}
+.counter button:active:not(:disabled) {
+  background: var(--selected);
+  color: var(--accent);
+}
+.counter button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.counter button + button {
+  border-top: 1px solid var(--rule);
+}
+.counter svg {
+  transform: rotate(-90deg);
+  height: 14px;
+  stroke-width: 2.3;
+}
+.counter button + button svg {
+  transform: rotate(90deg);
+}
+.quality {
+  padding: 6px;
+}
+.quality label {
+  border-radius: 7px;
+  padding: 9px;
+  cursor: pointer;
+}
+.quality input[type="radio"] {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--track);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.quality input:checked {
+  border: 5px solid #0777ec;
+  background: white;
+}
+.quality label:has(:checked) {
+  background: var(--selected);
+}
+/* File hierarchy and resizable panes */
+.pathList,
+.pathList ul {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+}
+.pathList ul {
+  padding: 0 0 0 17px;
+}
+.pathList li {
+  position: relative;
+}
+.pathList button {
+  height: 30px;
+  border-radius: 7px;
+}
+.pathList [data-path] {
+  padding-left: 27px;
+  width: 100%;
+  font-size: 13px;
+}
+.pathList .expandPath {
+  position: absolute;
+  width: 25px;
+  justify-content: center;
+  color: var(--sub);
+}
+.pathList .expandPath svg {
+  width: 13px;
+}
+.expandPath[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.pathList button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--selected);
+  font-weight: 550;
+}
+.branchMini {
+  display: grid;
+  gap: 6px;
+}
+.branchMini span + span {
+  padding-left: 18px;
+}
+.twoPane {
+  display: grid;
+  grid-template-columns: var(--position) 1fr;
+  position: relative;
+  padding: 0;
+  height: 146px;
+  user-select: none;
+}
+.twoPane > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.twoPane > div:first-child {
+  background: var(--panel);
+  border-radius: 12px 0 0 12px;
+}
+.twoPane svg {
+  width: 25px;
+  height: 25px;
+}
+.twoPane [role="separator"] {
+  position: absolute;
+  left: var(--position);
+  transform: translateX(-50%);
+  width: 20px;
+  height: 100%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  cursor: col-resize;
+  touch-action: none;
+  background: linear-gradient(var(--track), var(--track)) center/1px 100%
+    no-repeat;
+}
+.twoPane [role="separator"]::after {
+  content: "";
+  height: 30px;
+  width: 5px;
+  border-radius: 4px;
+  background: var(--dim);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.twoPane [role="separator"]:is(:hover, :focus-visible)::after,
+.twoPane.dragging span::after {
+  background: var(--accent);
+  height: 42px;
+}
+.mini :is(.paintPanel, .counter, .quality, .twoPane) {
+  max-width: 204px;
+  font-size: 11px;
+}
+.mini .paintPanel > div {
+  gap: 5px;
+}
+.mini .quality label {
+  padding: 2px 6px;
+}
+.mini .quality input[type="radio"] {
+  width: 12px;
+  height: 12px;
+}
+.mini .quality input:checked {
+  border-width: 4px;
+}
+.mini .twoPane {
+  height: 70px;
+}
+.mini .twoPane svg {
+  width: 18px;
+  height: 18px;
+}
+.mini .counter,
+.mini .paintPanel {
+  padding: 9px;
+}
+@media (max-width: 520px) {
+  #stage:has(.paintPanel, .twoPane, .pathList) {
+    padding: 15px 10px;
+  }
+  .paintPanel label {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .paintPanel output {
+    font-size: 10px;
+  }
+  .mini .twoPane {
+    font-size: 9px;
+  }
+  .mini .quality label {
+    font-size: 10px;
+    padding: 1px 4px;
+  }
+  .mini .paintPanel > div {
+    gap: 4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .paintPanel button,
+  .quality input[type="radio"],
+  .expandPath svg,
+  .pathList button,
+  .quality label,
+  .twoPane span::after {
+    transition:
+      transform 0.16s ease,
+      background-color 0.16s ease,
+      border 0.16s ease,
+      height 0.16s ease;
+  }
+  .pathList ul:not([hidden]),
+  #stage .clockLine:focus-within {
+    animation: unfold 0.18s ease-out;
+  }
+  .twoPane:not(.dragging) {
+    transition: grid-template-columns 0.18s ease-out;
+  }
+  .twoPane:not(.dragging) [role="separator"] {
+    transition: left 0.18s ease-out;
+  }
+  .paintPanel [aria-pressed="true"] {
+    animation: appear 0.2s ease-out;
+  }
+}
+@container (max-width: 66px) {
+  .twoPane > div > span {
+    display: none;
+  }
+}
