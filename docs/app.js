@@ -9,6 +9,12 @@ const $ = (id) => document.getElementById(id);
 const repo = "https://github.com/hacimertgokhan/merui";
 const root = repo + "/blob/main/desktop/";
 const icons = {
+  modal: "M3 4h18v16H3zM3 9h18M14 16h4",
+  toast: "M6 4h12M5 8h14M3 12h18v8H3zM7 16h10",
+  tooltip: "M3 4h18v12h-6l-3 4-3-4H3zM7 10h10",
+  tabs: "M3 5h18v14H3zM3 10h18M9 5v5m6-5v5",
+  table: "M3 4h18v16H3zM3 9h18M3 14h18M10 9v11",
+  sidebar: "M3 4h18v16H3zM10 4v16M6 8h1m-1 4h1m-1 4h1",
   card: "M3 5h18v14H3zM3 10h18M7 14h5",
   badge: "M7 7h10a5 5 0 010 10H7A5 5 0 017 7zm1 5h8",
   profile: "M16 8a4 4 0 11-8 0 4 4 0 018 0zM4 21a8 7 0 0116 0",
@@ -131,7 +137,7 @@ $("closeMenu").onclick = $("scrim").onclick = () => {
   drawer(false);
   $("menu").focus();
 };
-$("sidebar").onclick = (e) => {
+$("docsSidebar").onclick = (e) => {
   if (e.target.closest("a")) drawer(false);
 };
 const finder = $("finder"),
@@ -327,13 +333,52 @@ const variants = {
   ],
   detail: [
     ["Backup", "Last backup", "Today, 9:41 AM"],
-    ["Version", "App version", "0.3.0"],
+    ["Version", "App version", "0.4.0"],
     ["Plan", "Subscription", "Studio"],
   ],
 };
 function controlMarkup(p, mini = false) {
   const [s, x, y] = p.args;
   switch (p.id) {
+    case "modal":
+      if (mini)
+        return '<div class="sheetMini">Publish changes?<div><span>Cancel</span><span>Publish</span></div></div>';
+      return `<button class="blue">${s}</button><dialog class="demoSheet" aria-labelledby="question" aria-describedby="explanation"><form method="dialog"><img src="merui.png" alt=""><strong id="question">${x}</strong><p id="explanation">${y}</p><div><button value="cancel" class="quiet" autofocus>Cancel</button><button value="confirm" class="blue">${p.args[3]}</button></div></form></dialog>`;
+    case "toast":
+      return `<div class="feedback">${mini ? "" : '<button class="blue">' + s + "</button>"}<span class="bubble" role="status" ${mini ? "" : "hidden"}>✓ &nbsp;${x}</span></div>`;
+    case "tooltip":
+      return `<div class="feedback"><button class="quiet" aria-describedby="exportHint">${s}</button><span id="exportHint" role="tooltip" ${mini ? "" : "hidden"}>${x}</span></div>`;
+    case "tabs":
+    case "sidebar": {
+      const rail = p.id === "sidebar";
+      return `<div class="pages ${rail ? "rail" : "tabPages"}"><div role="tablist" aria-label="${p.name}" aria-orientation="${rail ? "vertical" : "horizontal"}">${s
+        .split("|")
+        .map(
+          (label, i) =>
+            `<button role="tab" id="${p.id}-${i}" aria-controls="${p.id}-page" aria-selected="${i === y}" tabindex="${i === y ? 0 : -1}">${rail ? icon(["overview", "profile", "divider"][i]) : ""}${label}</button>`,
+        )
+        .join(
+          "",
+        )}</div><div role="tabpanel" id="${p.id}-page" aria-labelledby="${p.id}-${y}">${x.split("|")[y]}</div></div>`;
+    }
+    case "table":
+      return `<table class="fileList" aria-label="Files"><thead><tr>${s
+        .split("|")
+        .map((h) => "<th>" + h + "</th>")
+        .join("")}</tr></thead><tbody>${x
+        .split("\n")
+        .map(
+          (row, i) =>
+            `<tr>${row
+              .split("|")
+              .map((cell, j) =>
+                j
+                  ? "<td>" + cell + "</td>"
+                  : `<td><button aria-pressed="${i === y}">${cell}</button></td>`,
+              )
+              .join("")}</tr>`,
+        )
+        .join("")}</tbody></table>`;
     case "card":
       return `<div class="surface design-${y}"><strong>${s}</strong><span>${x}</span><progress max="100" value="60" aria-label="Storage used"></progress>${mini ? "" : '<label class="row">Sync automatically' + switcher("Sync automatically", p.args[3] ?? 1) + "</label>"}</div>`;
     case "badge":
@@ -515,6 +560,93 @@ function preview() {
   }
   const field = stage.querySelector("input,select,button");
   switch (p.id) {
+    case "modal": {
+      const sheet = stage.querySelector("dialog");
+      field.onclick = () => {
+        sheet.returnValue = "cancel";
+        sheet.showModal();
+      };
+      sheet.onclose = () => {
+        if (sheet.isConnected)
+          change(
+            sheet.returnValue === "confirm" ? "Published · 1" : "Canceled · 0",
+          );
+      };
+      break;
+    }
+    case "toast": {
+      let timer;
+      const note = stage.querySelector(".bubble");
+      field.onclick = () => {
+        clearTimeout(timer);
+        note.hidden = false;
+        change("Saved");
+        timer = setTimeout(() => {
+          note.hidden = true;
+          if (note.isConnected) change("Ready");
+        }, 2000);
+      };
+      break;
+    }
+    case "tooltip": {
+      const hint = stage.querySelector('[role="tooltip"]');
+      field.onfocus =
+        field.onmouseenter =
+        field.onclick =
+          () => (hint.hidden = false);
+      field.onblur = field.onmouseleave = () => (hint.hidden = true);
+      field.onkeydown = (e) => {
+        if (e.key === "Escape") hint.hidden = true;
+      };
+      change("Hover or focus");
+      break;
+    }
+    case "tabs":
+    case "sidebar":
+    case "table": {
+      const table = p.id === "table";
+      const buttons = [...stage.querySelectorAll("button")];
+      const panel = stage.querySelector('[role="tabpanel"]');
+      const select = (i) => {
+        a[2] = i;
+        buttons.forEach((btn, j) => {
+          btn.setAttribute(table ? "aria-pressed" : "aria-selected", i === j);
+          if (!table) btn.tabIndex = i === j ? 0 : -1;
+        });
+        if (panel) {
+          panel.textContent = a[1].split("|")[i];
+          panel.setAttribute("aria-labelledby", buttons[i].id);
+        }
+        change("Index " + i);
+      };
+      buttons.forEach((btn, i) => {
+        const target = table ? btn.closest("tr") : btn;
+        target.onclick = () => select(i);
+        btn.onkeydown = (e) => {
+          const keys =
+            p.id === "tabs"
+              ? ["ArrowLeft", "ArrowRight"]
+              : ["ArrowUp", "ArrowDown"];
+          const n = buttons.length;
+          const next =
+            e.key === "Home"
+              ? 0
+              : e.key === "End"
+                ? n - 1
+                : e.key === keys[0]
+                  ? (i + n - 1) % n
+                  : e.key === keys[1]
+                    ? (i + 1) % n
+                    : null;
+          if (next === null) return;
+          e.preventDefault();
+          select(next);
+          buttons[next].focus();
+        };
+      });
+      select(a[2]);
+      break;
+    }
     case "button":
     case "secondary":
       field.onclick = () => {
@@ -760,7 +892,7 @@ function render() {
           icon("left") +
           pages[i - 1].name +
           "</a>"
-        : "<span>MerUI 0.3.0</span>") +
+        : "<span>MerUI 0.4.0</span>") +
       (i < pages.length - 1
         ? '<a href="#' +
           pages[i + 1].id +

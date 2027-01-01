@@ -1,6 +1,67 @@
 // Shared by the documentation and snippet checks. Argument order follows merui.h.
 const controls = [
   [
+    "modal",
+    "Modal",
+    "Feedback",
+    "Ask for confirmation before publishing a workspace.",
+    [
+      "Review changes",
+      "Publish changes?",
+      "Everyone on your team will see the new version.",
+      "Publish",
+    ],
+    "The trigger emits its event after the dialog closes. Read 1 for Publish, 0 for Cancel or −1 before the first response. Press Escape to cancel.",
+  ],
+  [
+    "toast",
+    "Toast",
+    "Feedback",
+    "Acknowledge a completed action without interrupting the next one.",
+    ["Save changes", "Changes saved"],
+    "Click the trigger to show a two-second notice. Repeating the action replaces the previous message and restarts the timer.",
+  ],
+  [
+    "tooltip",
+    "Tooltip",
+    "Feedback",
+    "Attach a short hint to an existing control.",
+    ["Export", "Save a PDF to Downloads"],
+    "Hover over Export to see the hint. In the browser you can also focus or tap it. The tooltip call returns success. Listen for events on the original button.",
+  ],
+  [
+    "tabs",
+    "Tabs",
+    "Navigation",
+    "Switch between related views in the same space.",
+    [
+      "Today|Week|Month",
+      "3 tasks due today|12 tasks this week|38 tasks this month",
+      0,
+    ],
+    "Separate labels and text pages with pipes. Provide one page per label. Select a tab to update the initial index in the example.",
+  ],
+  [
+    "sidebar",
+    "Sidebar",
+    "Navigation",
+    "Browse sections with a persistent list beside the current page.",
+    ["Library|Shared|Trash", "24 documents|8 shared files|2 deleted files", 0],
+    "Pass matching lists of labels and text pages separated by pipes. Read the selected index with value or change it silently with set_value.",
+  ],
+  [
+    "table",
+    "Table",
+    "Data",
+    "Select a row in a read-only list of files.",
+    [
+      "Name|Kind|Size",
+      "Outline|PDF|84 KB\nDraft|Text|12 KB\nCover|PNG|2 MB",
+      0,
+    ],
+    "Separate columns with pipes and rows with line feeds. Each row needs the same number of cells as the header. Selection starts at zero.",
+  ],
+  [
     "card",
     "Card",
     "Display",
@@ -209,8 +270,17 @@ function example(item, lang, full = false, args = item.args) {
     return (blood || rust ? "c" : "") + quoted + (rust ? ".as_ptr()" : "");
   }
   const def = blood || rust ? "let" : cs ? "var" : cpp ? "auto" : "int";
-  const create = call(item.id, ...args.slice(0, item.args.length).map(literal));
+  const create =
+    item.id === "tooltip"
+      ? call("button", literal(args[0]))
+      : call(item.id, ...args.slice(0, item.args.length).map(literal));
   const code = [def + " control = " + create + end];
+  if (item.id === "tooltip")
+    code.push(
+      (blood ? "let _attached = " : "") +
+        call("tooltip", "control", literal(args[1])) +
+        end,
+    );
   if (item.id === "card") {
     code.push(
       def +
@@ -229,6 +299,10 @@ function example(item, lang, full = false, args = item.args) {
     );
   }
   const action = [
+    "tabs",
+    "sidebar",
+    "modal",
+    "table",
     "button",
     "secondary",
     "check",

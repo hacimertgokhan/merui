@@ -66,7 +66,7 @@ See the [platform guide](desktop/README.md) for Blood, Rust and .NET builds on W
 
 ## Components
 
-[Try all 21 components](https://hacimertgokhan.github.io/merui/) in your browser. Select a language, adjust a control and copy a snippet or a full program. The [setup guide](https://hacimertgokhan.github.io/merui/#start) provides build commands for your platform.
+[Try all 27 components](https://hacimertgokhan.github.io/merui/) in your browser. Select a language, adjust a control and copy a snippet or a full program. The [setup guide](https://hacimertgokhan.github.io/merui/#start) provides build commands for your platform.
 
 | Purpose | Controls |
 | --- | --- |

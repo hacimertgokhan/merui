@@ -1396,3 +1396,263 @@ dialog::backdrop {
     padding-inline: 3px;
   }
 }
+
+/* Confirmation sheet and transient feedback */
+.demoSheet,
+.sheetMini {
+  margin: auto;
+  width: min(310px, 90vw);
+  padding: 22px;
+  text-align: center;
+  border: 1px solid var(--rule);
+  border-radius: 19px;
+  background: var(--glass);
+  backdrop-filter: blur(32px);
+  box-shadow: 0 22px 65px #10152c40;
+}
+.demoSheet img {
+  width: 54px;
+  display: block;
+  margin: 0 auto 9px;
+}
+.demoSheet strong {
+  font-size: 17px;
+}
+.demoSheet p {
+  font-size: 13px;
+  margin: 6px 0 19px;
+  line-height: 1.45;
+}
+.demoSheet form div,
+.sheetMini div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.sheetMini {
+  background: var(--bg);
+  padding: 12px;
+  width: 158px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.sheetMini div {
+  margin-top: 8px;
+  gap: 4px;
+  font-size: 10px;
+}
+.sheetMini span {
+  background: var(--hover);
+  border-radius: 5px;
+  padding: 3px;
+}
+.sheetMini span:last-child {
+  background: #076fe7;
+  color: #fff;
+}
+.feedback {
+  display: grid;
+  justify-items: center;
+  position: relative;
+  gap: 12px;
+}
+#stage:has(.feedback) {
+  min-height: 148px;
+}
+#stage .feedback:has(.bubble) {
+  padding-bottom: 36px;
+}
+#stage .feedback:has([role="tooltip"]) {
+  padding-top: 32px;
+}
+.bubble,
+[role="tooltip"] {
+  white-space: nowrap;
+  box-shadow: 0 4px 12px #17193722;
+  font-weight: 500;
+}
+.bubble {
+  background: #28282df7;
+  color: white;
+  border-radius: 22px;
+  padding: 8px 16px;
+}
+[role="tooltip"] {
+  background: var(--raised);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  font-size: 12px;
+  padding: 4px 9px;
+}
+#stage .bubble,
+#stage [role="tooltip"] {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+#stage .bubble {
+  bottom: -10px;
+}
+[role="tooltip"] {
+  top: -7px;
+}
+.mini .feedback {
+  flex-direction: column-reverse;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+}
+.mini [role="tooltip"] {
+  font-size: 10px;
+}
+
+/* Compact navigation and file selection */
+.pages,
+.fileList {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 11px;
+  overflow: hidden;
+  font-size: 13px;
+  box-shadow: var(--shadow);
+}
+.pages [role="tablist"] {
+  display: flex;
+  background: var(--hover);
+  padding: 5px;
+  gap: 3px;
+}
+.pages [role="tab"] {
+  border-radius: 7px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  font-weight: 500;
+  flex: 1;
+}
+.pages [role="tab"]:hover {
+  background: var(--panel);
+}
+.pages [aria-selected="true"] {
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+.pages [role="tabpanel"] {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 22px 8px;
+  font-weight: 550;
+}
+.rail {
+  display: grid;
+  grid-template-columns: 42% 1fr;
+}
+.rail [role="tablist"] {
+  flex-direction: column;
+  border-right: 1px solid var(--rule);
+  background: var(--panel);
+}
+.rail [role="tab"] {
+  justify-content: start;
+}
+.rail svg {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+}
+.rail [aria-selected="true"],
+.rail [aria-selected="true"]:hover,
+.fileList tr:has([aria-pressed="true"]) {
+  background: #086fe6;
+  color: white;
+}
+.rail [aria-selected="true"] svg {
+  color: inherit;
+}
+.fileList {
+  border-spacing: 0;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.fileList :is(th, td) {
+  padding: 7px 10px;
+}
+.fileList th {
+  font-size: 0.92em;
+  color: var(--sub);
+  font-weight: 550;
+  background: var(--panel);
+  border-bottom: 1px solid var(--rule);
+}
+.fileList :is(th, td):last-child {
+  text-align: right;
+}
+.fileList tbody tr {
+  cursor: pointer;
+}
+.fileList tbody tr:nth-child(even) {
+  background: var(--panel);
+}
+.fileList tbody tr:hover {
+  background: var(--hover);
+}
+.fileList button {
+  color: inherit;
+  padding: 0;
+  font-weight: 500;
+}
+.fileList tbody tr:has([aria-pressed="true"]) {
+  background: #086fe6;
+  color: white;
+}
+.mini :is(.pages, .fileList) {
+  max-width: 218px;
+  font-size: 10px;
+  border-radius: 8px;
+}
+.mini .pages [role="tabpanel"] {
+  padding: 10px 4px;
+}
+.mini .pages [role="tab"] {
+  padding: 2px 3px;
+  border-radius: 4px;
+}
+.mini .rail svg {
+  display: none;
+}
+.mini .fileList :is(th, td) {
+  padding: 2px 6px;
+}
+@media (max-width: 520px) {
+  #stage:has(.pages, .fileList) {
+    padding: 14px 10px;
+  }
+  .rail [role="tab"] {
+    padding: 7px 4px;
+  }
+  .fileList :is(th, td) {
+    padding: 7px 5px;
+  }
+  .mini .bubble,
+  .mini [role="tooltip"] {
+    font-size: 9px;
+    padding: 5px;
+  }
+  .mini .pages [role="tablist"] {
+    gap: 0;
+    padding: 3px;
+  }
+  .mini .pages [role="tab"] {
+    font-size: 9px;
+  }
+  .mini .fileList :is(th, td) {
+    padding: 1px 3px;
+  }
+}
