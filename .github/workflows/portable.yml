@@ -39,6 +39,9 @@ jobs:
           cmake --build build --config Release --parallel 2
           ctest --test-dir build -C Release --output-on-failure
           dotnet build examples/csharp/Demo.csproj -o build/csharp
+      - name: Diagnose failed Qt checks
+        if: failure() && runner.os == 'Linux'
+        run: QT_QPA_PLATFORM=offscreen gdb -batch -ex run -ex bt ./build/mer-test
       - name: Rust and C# on Linux
         if: runner.os == 'Linux'
         run: |

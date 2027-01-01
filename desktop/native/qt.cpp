@@ -20,6 +20,7 @@ struct Session final : QObject {
     bool shown = false;
 };
 
+std::unique_ptr<QApplication> owned;
 std::unique_ptr<Session> ui;
 int serial = 0;
 
@@ -122,11 +123,8 @@ int32_t mer_open(const char *title) {
     static int argc = 1;
     static char name[] = "MerUI";
     static char *argv[] = {name,nullptr};
-    // Construct after Qt initialization starts, so the app dies before Qt globals.
-    if (!QCoreApplication::instance()) {
-        static QApplication application(argc,argv);
-        std::atexit([] { ui.reset(); });
-    }
+    // A host that already owns an application retains its lifetime.
+    if (!QCoreApplication::instance()) owned = std::make_unique<QApplication>(argc,argv);
     if (!qobject_cast<QApplication *>(QCoreApplication::instance())) return 0;
     ui = std::make_unique<Session>();
     auto &win = ui->window;
@@ -321,4 +319,8 @@ int32_t mer_next() {
     }
     return ui->window.isVisible() ? ui->events.dequeue() : 0;
 }
-void mer_close() { ui.reset(); }
+void mer_close() {
+    // Qt platform plugins must be released while the GUI thread and its TLS are alive.
+    ui.reset();
+    owned.reset();
+}
