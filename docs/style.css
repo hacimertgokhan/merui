@@ -2860,3 +2860,392 @@ dialog::backdrop {
     transition: background-color 0.14s ease;
   }
 }
+
+/* Window menus and status */
+#stage:has(.windowMenus) {
+  min-height: 189px;
+  align-items: start;
+  padding: 0;
+}
+.windowMenus {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  width: 100%;
+  font-size: 13px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--rule);
+  padding: 4px 10px;
+}
+.windowMenus > div {
+  position: relative;
+}
+.windowMenus button {
+  padding: 6px 12px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.windowMenus > div:first-child > button {
+  font-weight: 600;
+}
+.windowMenus button:hover,
+.windowMenus [aria-expanded="true"] {
+  background: var(--track);
+}
+.windowMenus [role="menu"] {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 5px);
+  z-index: 1;
+  background: var(--bg);
+  border-radius: 10px;
+  border: 1px solid var(--rule);
+  box-shadow: 0 9px 24px #16162625;
+  padding: 4px;
+  width: 160px;
+}
+.windowMenus [role="menu"] button {
+  display: flex;
+  width: 100%;
+  padding: 7px 11px;
+}
+.windowMenus [role="menu"] button:is(:focus, :hover) {
+  color: var(--accent);
+  background: var(--selected);
+  outline: none;
+}
+.windowMenus [role="menu"]:has(button:hover) button:focus:not(:hover) {
+  color: var(--text);
+  background: transparent;
+}
+.windowStatus {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 8px;
+  padding: 10px 15px;
+  background: var(--panel);
+  font-size: 12px;
+  border-top: 1px solid var(--rule);
+  color: var(--sub);
+}
+.windowStatus small {
+  margin-left: auto;
+  font-size: 12px;
+}
+.windowStatus svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+.windowStatus.saved svg {
+  color: #148957;
+}
+.windowStatus.offline svg {
+  color: #db6945;
+}
+#stage:has(.windowStatus) {
+  min-height: 114px;
+  align-items: end;
+  padding: 0;
+}
+#stage:has(.windowStatus)::before {
+  content: "";
+  position: absolute;
+  top: 65px;
+  left: 22px;
+  width: 65%;
+  height: 32px;
+  background: linear-gradient(var(--rule) 0 6px, transparent 6px) 0 0/100% 13px;
+  opacity: 0.75;
+}
+
+/* List and milestone selection */
+.chooseRow {
+  width: 100%;
+  padding: 6px;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  font-size: 13px;
+}
+.chooseRow button {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 7px;
+  position: relative;
+}
+.chooseRow button:hover {
+  background: var(--hover);
+}
+.chooseRow button[aria-selected="true"] {
+  color: var(--accent);
+  background: var(--selected);
+  font-weight: 550;
+}
+.destinations svg {
+  color: var(--accent);
+}
+.destinations svg:last-child {
+  margin-left: auto;
+  visibility: hidden;
+}
+.destinations [aria-selected="true"] svg:last-child {
+  visibility: visible;
+}
+.milestones button {
+  padding-block: 12px;
+}
+.milestones i {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--track);
+  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  position: relative;
+  background: var(--bg);
+}
+.milestones i svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+  visibility: hidden;
+}
+.milestones button:not(:last-child) i:after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  width: 2px;
+  height: calc(100% + 14px);
+  background: var(--track);
+  z-index: 1;
+}
+.milestones .completed i,
+.milestones .completed:not(:last-child) i:after {
+  border-color: #1675dc;
+  background: #1675dc;
+}
+.milestones .completed svg {
+  visibility: visible;
+  color: white;
+}
+.milestones [aria-selected="true"] i {
+  border-color: #1675dc;
+  box-shadow: 0 0 0 3px #1675dc20;
+}
+.milestones [aria-selected="true"] i:before {
+  content: "";
+  background: #1675dc;
+  width: 7px;
+  height: 7px;
+  position: absolute;
+  border-radius: 50%;
+}
+
+/* Image controls */
+.component .window:has(.landscape) {
+  width: min(540px, 100%);
+  max-width: 100%;
+}
+#stage:has(.landscape) {
+  padding: 0;
+}
+.landscape {
+  width: 100%;
+}
+.canvasView,
+.mediaThumb {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 5/3;
+  user-select: none;
+  background: var(--panel);
+}
+.canvasView:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+.canvasView img,
+.mediaThumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.canvasView img[aria-hidden="true"],
+.mediaThumb img[aria-hidden="true"] {
+  opacity: 0;
+}
+.slides .canvasView {
+  touch-action: pan-y;
+  cursor: grab;
+}
+.slides .canvasView:active,
+.viewer .panning {
+  cursor: grabbing;
+}
+.viewer .enlarged {
+  touch-action: none;
+  cursor: move;
+}
+.mediaTools,
+.slideDots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.mediaTools {
+  padding: 9px 12px;
+}
+.mediaTools button {
+  border-radius: 8px;
+  min-width: 32px;
+  height: 29px;
+  justify-content: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.mediaTools > button:hover:not(:disabled) {
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+.mediaTools button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.slideDots {
+  gap: 0;
+}
+.slideDots button {
+  min-width: 23px;
+}
+.slideDots button:before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  background: var(--track);
+  border-radius: 7px;
+}
+.slideDots [aria-pressed="true"]:before {
+  width: 17px;
+  background: var(--accent);
+}
+.sampleFiles {
+  font-size: 13px;
+  color: var(--sub);
+}
+.sampleFiles a {
+  margin-left: 8px;
+}
+.mediaThumb {
+  width: min(100%, 180px);
+  height: 100%;
+  border-radius: 9px;
+}
+.mediaThumb span,
+.mediaThumb svg {
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: #fff;
+  filter: drop-shadow(0 1px 3px #111);
+}
+.mini .windowMenus,
+.mini .windowStatus {
+  border: 1px solid var(--rule);
+  background: var(--bg);
+  border-radius: 7px;
+  padding: 6px;
+  justify-content: center;
+  font-size: 11px;
+}
+.mini .windowMenus button {
+  padding: 4px;
+}
+.mini .windowStatus small {
+  display: none;
+}
+.mini .chooseRow {
+  font-size: 10px;
+  padding: 4px;
+  max-width: 184px;
+}
+.mini .chooseRow button {
+  padding: 3px 6px;
+}
+.mini .milestones button:not(:last-child) i:after {
+  height: 7px;
+}
+@media (max-width: 580px) {
+  .windowMenus > div:last-child [role="menu"] {
+    left: auto;
+    right: -45px;
+  }
+  .mini .windowMenus,
+  .mini .windowStatus {
+    font-size: 10px;
+    padding: 3px;
+    gap: 3px;
+  }
+  .mini .windowMenus button {
+    padding: 2px;
+  }
+  .mini .chooseRow button {
+    padding: 1px 4px;
+  }
+  .mini .milestones button:not(:last-child) i:after {
+    height: 3px;
+  }
+  .windowStatus {
+    padding: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .windowMenus [role="menu"]:not([hidden]),
+  #stage .windowStatus {
+    animation: unfold 0.16s ease-out;
+  }
+  .chooseRow button,
+  .milestones i,
+  .milestones i:after {
+    transition:
+      background-color 0.18s ease,
+      color 0.18s ease,
+      border-color 0.18s ease;
+  }
+  .chooseRow [aria-selected="true"] svg:last-child,
+  .milestones .completed i {
+    animation: tokenIn 0.2s ease-out;
+  }
+  .windowStatus.busy svg {
+    animation: turnLoading 1.2s linear infinite;
+  }
+  .slides img {
+    transition:
+      opacity 0.32s ease,
+      transform 0.4s ease;
+  }
+  .slides img[aria-hidden="true"] {
+    transform: scale(1.035);
+  }
+  .slideDots button:before {
+    transition:
+      width 0.2s ease,
+      background-color 0.2s ease;
+  }
+  .viewer .canvasView:not(.panning) img {
+    transition: transform 0.2s ease-out;
+  }
+}
+.windowMenus:has([aria-expanded="true"]) > div > button[aria-expanded="false"]:hover {
+  background: transparent;
+}

@@ -10,7 +10,7 @@ const bindings = [
   "include/merui.hpp",
   "bindings/MerUI.cs",
 ];
-assert.equal(new Set(controls.map((item) => item.id)).size, 51);
+assert.equal(new Set(controls.map((item) => item.id)).size, 57);
 assert.equal(languages.length, 5);
 for (const [index, language] of languages.entries()) {
   const declarations = fs.readFileSync("desktop/" + bindings[index], "utf8");
@@ -33,7 +33,7 @@ for (const [index, language] of languages.entries()) {
     }
   }
 }
-console.log("51 controls and 5 language bindings checked.");
+console.log("57 controls and 5 language bindings checked.");
 const card = controls.find((item) => item.id === "card");
 for (const language of languages) {
   for (const style of [0, 1, 2]) {
@@ -117,5 +117,28 @@ for (const language of languages) {
       const custom = example(item, language, true, [...item.args, "Custom"]);
       assert.match(custom, /text\(control, .*Custom/i);
     }
+  }
+}
+
+const menuBar = controls.find((item) => item.id === "menu_bar");
+assert.equal(menuBar.args[0].split("\n").length, 3);
+for (const id of ["carousel", "image_viewer"]) {
+  const item = controls.find((entry) => entry.id === id);
+  for (const path of item.args[0].split("|")) {
+    assert.ok(fs.existsSync("desktop/" + path), path);
+  }
+}
+for (const language of languages) {
+  assert.ok(example(menuBar, language, true).includes("PDF\\nEdit"));
+  for (const [id, value] of [
+    ["list_view", 3],
+    ["timeline", 2],
+    ["carousel", 1],
+    ["image_viewer", 175],
+  ]) {
+    const item = controls.find((entry) => entry.id === id);
+    const text = example(item, language, true, [item.args[0], value]);
+    assert.ok(text.includes(", " + value + ")"));
+    assert.match(text, /value\(control\)/i);
   }
 }

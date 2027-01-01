@@ -9,6 +9,16 @@ const $ = (id) => document.getElementById(id);
 const repo = "https://github.com/hacimertgokhan/merui";
 const root = repo + "/blob/main/desktop/";
 const icons = {
+  menu_bar: "M2 4h20v16H2zM2 10h20M5 7h2m3 0h2m3 0h3",
+  status_bar: "M3 4h18v16H3zM3 14h18M6 17h5m5 0h2",
+  list_view: "M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11",
+  timeline:
+    "M6 3v5m0 4v5m-2-7a2 2 0 1 0 4 0 2 2 0 1 0-4 0zm0 9a2 2 0 1 0 4 0 2 2 0 1 0-4 0zm8-9h8m-8 9h8",
+  carousel: "M6 5h12v14H6zM2 8v8m20-8v8",
+  image_viewer:
+    "M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M17 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z",
+  zoomOut: "M5 12h14",
+
   avatar:
     "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM15.5 9a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM5 19c2-6 12-6 14 0",
   tag_input: "M3 3h9l9 9-9 9-9-9zM9 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z",
@@ -337,6 +347,11 @@ function overview() {
   };
 }
 const variants = {
+  status_bar: [
+    ["Saved", "All changes saved", "12 files"],
+    ["Syncing", "Syncing changes", "12 files"],
+    ["Offline", "Working offline", "12 files"],
+  ],
   avatar: [
     ["Blue", "AL", 0],
     ["Green", "AL", 1],
@@ -377,7 +392,7 @@ const variants = {
   ],
   detail: [
     ["Backup", "Last backup", "Today, 9:41 AM"],
-    ["Version", "App version", "0.8.0"],
+    ["Version", "App version", "0.9.0"],
     ["Plan", "Subscription", "Studio"],
   ],
 };
@@ -445,9 +460,71 @@ function gridRows(rows, index) {
 function gridData(rows) {
   return rows.split("\n").map((row, id) => ({ id, cells: row.split("|") }));
 }
+
+const landscapes = [
+  { name: "Alpine", alt: "Blue alpine ridges and pines around a sunlit lake" },
+  { name: "Dusk", alt: "A golden sun over layers of coral mountains" },
+  { name: "Lunar", alt: "Moonlit mountains reflected in a teal lake" },
+];
+function mediaMarkup(item, mini) {
+  const [source, value] = item.args,
+    gallery = item.id === "carousel";
+  const paths = source.split("|").map((path) => path.split("/").pop());
+  const images = paths
+    .map(
+      (path, i) =>
+        `<img draggable="false" src="${path}" alt="${landscapes[gallery ? i : 2].alt}" aria-hidden="${gallery && i !== value}">`,
+    )
+    .join("");
+  if (mini)
+    return `<div class="mediaThumb">${images}${gallery ? "<span>● ○ ○</span>" : icon("search")}</div>`;
+  const controls = gallery
+    ? `<button aria-label="Previous slide">${icon("previous")}</button><div class="slideDots">${paths.map((_, i) => `<button aria-label="Show ${landscapes[i].name}" aria-pressed="${i === value}"></button>`).join("")}</div><button aria-label="Next slide">${icon("right")}</button>`
+    : `<button aria-label="Zoom out">${icon("zoomOut")}</button><button aria-label="Fit image">100%</button><button aria-label="Zoom in">${icon("newFile")}</button>`;
+  return `<div class="landscape ${gallery ? "slides" : "viewer"}" role="group" aria-label="${item.name}"><div class="canvasView" tabindex="0" aria-label="${gallery ? "Use arrow keys to change slides" : "Zoom with plus or minus and pan with arrow keys"}">${images}</div><div class="mediaTools">${controls}</div></div>`;
+}
+function menuMarkup(text, mini) {
+  let index = 0;
+  return (
+    '<div class="windowMenus" role="menubar" aria-label="Window commands">' +
+    text
+      .split("\n")
+      .map((group, i) => {
+        const [title, ...actions] = group.split("|");
+        return `<div><button role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="${i === 0 ? 0 : -1}">${title}</button>${mini ? "" : `<div role="menu" aria-label="${title}" hidden>${actions.map((action) => `<button tabindex="-1" role="menuitem" data-command="${index++}">${action}</button>`).join("")}</div>`}</div>`;
+      })
+      .join("") +
+    "</div>"
+  );
+}
 function controlMarkup(p, mini = false) {
   const [s, x, y] = p.args;
   switch (p.id) {
+    case "menu_bar":
+      return menuMarkup(s, mini);
+    case "status_bar": {
+      const state = s.startsWith("Syncing")
+        ? "busy"
+        : s.startsWith("Working")
+          ? "offline"
+          : "saved";
+      return `<div role="status" class="windowStatus ${state}">${icon(state === "saved" ? "tick" : state === "busy" ? "reset" : "close")}<span>${s}</span><small>${x}</small></div>`;
+    }
+    case "list_view":
+    case "timeline": {
+      const time = p.id === "timeline";
+      return `<div role="listbox" aria-label="${p.name}" class="chooseRow ${time ? "milestones" : "destinations"}">${s
+        .split("|")
+        .slice(0, mini ? 3 : undefined)
+        .map(
+          (label, i) =>
+            `<button role="option" tabindex="${i === x ? 0 : -1}" aria-selected="${i === x}" class="${i < x ? "completed" : ""}">${time ? `<i>${icon("tick")}</i>` : icon(["folder", "time_picker", "profile", "favorite"][i])}${label}${time ? "" : icon("tick")}</button>`,
+        )
+        .join("")}</div>`;
+    }
+    case "carousel":
+    case "image_viewer":
+      return mediaMarkup(p, mini);
     case "avatar":
       return `<span class="avatar soloAvatar tone-${x}">${s}</span>`;
     case "tag_input":
@@ -751,6 +828,7 @@ let previewEvents;
 function preview() {
   previewEvents?.abort();
   previewEvents = new AbortController();
+  $("stage").onkeydown = null;
   const p = active;
   previewArgs = [...p.args];
   const a = previewArgs;
@@ -792,6 +870,217 @@ function preview() {
   const field = stage.querySelector("input,select,button");
   const buttons = [...stage.querySelectorAll("button")];
   switch (p.id) {
+    case "menu_bar": {
+      const menu = stage.querySelector(".windowMenus");
+      const heads = [...menu.querySelectorAll("[aria-haspopup]")];
+      let activeMenu = -1;
+      function hide() {
+        heads.forEach((head) => {
+          head.setAttribute("aria-expanded", "false");
+          head.nextElementSibling.hidden = true;
+        });
+        activeMenu = -1;
+      }
+      function open(i, focus = false) {
+        hide();
+        activeMenu = i;
+        const head = heads[i];
+        heads.forEach((btn) => (btn.tabIndex = btn === head ? 0 : -1));
+        head.setAttribute("aria-expanded", "true");
+        head.nextElementSibling.hidden = false;
+        if (focus)
+          head.nextElementSibling.firstElementChild.focus({
+            preventScroll: true,
+          });
+      }
+      heads.forEach((head, i) => {
+        head.onclick = () => (activeMenu === i ? hide() : open(i, true));
+        head.onmouseenter = () => {
+          if (activeMenu >= 0 && i !== activeMenu) open(i, true);
+        };
+        for (const item of head.nextElementSibling.children) {
+          item.onclick = () => {
+            hide();
+            head.focus({ preventScroll: true });
+            change(item.textContent + " · " + item.dataset.command);
+          };
+        }
+      });
+      menu.onkeydown = (e) => {
+        const target = e.target;
+        const group = target.closest('[role="menu"]');
+        const i = group ? activeMenu : heads.indexOf(target);
+        if (i < 0) return;
+        const head = heads[i],
+          rows = [...head.nextElementSibling.children];
+        if (e.key === "Escape") {
+          hide();
+          head.focus();
+        } else if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+          const next =
+            (i + (e.key === "ArrowRight" ? 1 : -1) + heads.length) %
+            heads.length;
+          if (activeMenu >= 0) open(next, true);
+          else {
+            head.tabIndex = -1;
+            heads[next].tabIndex = 0;
+            heads[next].focus();
+          }
+        } else if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
+          if (!group) open(i);
+          const next =
+            e.key === "End"
+              ? rows.length - 1
+              : e.key === "Home"
+                ? 0
+                : !group
+                  ? e.key === "ArrowDown"
+                    ? 0
+                    : rows.length - 1
+                  : (rows.indexOf(target) +
+                      (e.key === "ArrowDown" ? 1 : -1) +
+                      rows.length) %
+                    rows.length;
+          rows[next].focus();
+        } else return;
+        e.preventDefault();
+      };
+      for (const type of ["pointerdown", "focusin"])
+        document.addEventListener(
+          type,
+          (e) => {
+            if (!menu.contains(e.target)) hide();
+          },
+          { signal: previewEvents.signal },
+        );
+      break;
+    }
+    case "list_view":
+    case "timeline": {
+      const choose = (i) => {
+        a[1] = i;
+        buttons.forEach((row, n) => {
+          row.setAttribute("aria-selected", n === i);
+          row.tabIndex = n === i ? 0 : -1;
+          row.classList.toggle("completed", n < i);
+        });
+        change(buttons[i].textContent + " · " + i);
+      };
+      buttons.forEach((row, i) => {
+        row.onclick = () => choose(i);
+        row.onkeydown = (e) => {
+          const n = buttons.length;
+          const next = {
+            ArrowDown: (i + 1) % n,
+            ArrowUp: (i + n - 1) % n,
+            Home: 0,
+            End: n - 1,
+          }[e.key];
+          if (next === undefined) return;
+          e.preventDefault();
+          choose(next);
+          buttons[next].focus();
+        };
+      });
+      choose(a[1]);
+      break;
+    }
+    case "carousel": {
+      const frame = stage.querySelector(".canvasView"),
+        images = [...frame.children],
+        dots = buttons.slice(1, -1);
+      const select = (i) => {
+        const n = images.length;
+        a[1] = (i + n) % n;
+        images.forEach((img, j) => {
+          img.setAttribute("aria-hidden", j !== a[1]);
+          dots[j].setAttribute("aria-pressed", j === a[1]);
+        });
+        change(landscapes[a[1]].name + " · " + (a[1] + 1) + " of " + n);
+      };
+      buttons[0].onclick = () => select(a[1] - 1);
+      buttons.at(-1).onclick = () => select(a[1] + 1);
+      dots.forEach((dot, i) => (dot.onclick = () => select(i)));
+      stage.onkeydown = (e) => {
+        if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+        e.preventDefault();
+        select(a[1] + (e.key === "ArrowRight" ? 1 : -1));
+      };
+      let start = 0;
+      frame.onpointerdown = (e) => {
+        if (e.button === 0) {
+          start = e.clientX;
+          frame.setPointerCapture(e.pointerId);
+        }
+      };
+      frame.onpointerup = (e) => {
+        if (
+          frame.hasPointerCapture(e.pointerId) &&
+          Math.abs(e.clientX - start) > 32
+        )
+          select(a[1] + (e.clientX < start ? 1 : -1));
+      };
+      select(a[1]);
+      break;
+    }
+    case "image_viewer": {
+      const frame = stage.querySelector(".canvasView"),
+        image = frame.firstElementChild;
+      let x = 0,
+        y = 0,
+        grab;
+      const bound = (v, size) =>
+        Math.sign(v) * Math.min(Math.abs(v), (size * (a[1] / 100 - 1)) / 2);
+      function pan(dx, dy) {
+        x = bound(dx, frame.clientWidth);
+        y = bound(dy, frame.clientHeight);
+        image.style.transform = `translate(${x}px,${y}px) scale(${a[1] / 100})`;
+      }
+      function zoom(percent) {
+        a[1] = Math.max(100, Math.min(300, percent));
+        buttons[0].disabled = a[1] === 100;
+        buttons[2].disabled = a[1] === 300;
+        buttons[1].textContent = a[1] + "%";
+        frame.classList.toggle("enlarged", a[1] > 100);
+        pan(x, y);
+        change(a[1] + "%");
+      }
+      buttons[0].onclick = () => zoom(a[1] - 25);
+      buttons[1].onclick = () => zoom(100);
+      buttons[2].onclick = () => zoom(a[1] + 25);
+      frame.ondblclick = () => zoom(100);
+      frame.onpointerdown = (e) => {
+        if (a[1] <= 100 || e.button !== 0) return;
+        grab = [e.clientX - x, e.clientY - y];
+        frame.setPointerCapture(e.pointerId);
+        frame.classList.add("panning");
+      };
+      frame.onpointermove = (e) => {
+        if (frame.hasPointerCapture(e.pointerId))
+          pan(e.clientX - grab[0], e.clientY - grab[1]);
+      };
+      frame.onlostpointercapture = () => frame.classList.remove("panning");
+      stage.onkeydown = (e) => {
+        const delta = {
+          ArrowLeft: [24, 0],
+          ArrowRight: [-24, 0],
+          ArrowUp: [0, 24],
+          ArrowDown: [0, -24],
+        }[e.key];
+        if (e.ctrlKey || e.metaKey) return;
+        if (delta) pan(x + delta[0], y + delta[1]);
+        else if (e.key === "+" || e.key === "=") zoom(a[1] + 25);
+        else if (e.key === "-") zoom(a[1] - 25);
+        else if (e.key === "0") zoom(100);
+        else return;
+        e.preventDefault();
+      };
+      window.addEventListener("resize", () => pan(x, y), {
+        signal: previewEvents.signal,
+      });
+      zoom(a[1]);
+      break;
+    }
     case "tag_input": {
       const box = stage.querySelector(".tagBox"),
         input = box.querySelector("input");
@@ -1599,6 +1888,15 @@ function component(p) {
  <div class="caption files"><span id="fileNote"></span><a id="sourceFile"></a></div>
  <h2>Behavior</h2><p>${p.note}</p>
  <p class="muted">This browser preview simulates the control. Changes to selectable values update the example code. <a href="#start">Set up the native runtime</a> to run it locally.</p>`;
+  if (["image_viewer", "carousel"].includes(p.id)) {
+    const assets = p.args[0].split("|").map((path) => path.split("/").pop());
+    document
+      .querySelector("#main .muted")
+      .insertAdjacentHTML(
+        "beforebegin",
+        `<p class="sampleFiles">Sample images ${assets.map((file) => `<a href="${file}" download>${file}</a>`).join(" ")}</p>`,
+      );
+  }
   $("reset").onclick = preview;
   $("copy").onclick = () => copy($("copy"), $("usage"));
   bindLang(updateCode);
@@ -1749,7 +2047,7 @@ function render() {
           icon("left") +
           pages[i - 1].name +
           "</a>"
-        : "<span>MerUI 0.8.0</span>") +
+        : "<span>MerUI 0.9.0</span>") +
       (i < pages.length - 1
         ? '<a href="#' +
           pages[i + 1].id +

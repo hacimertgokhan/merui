@@ -1,6 +1,56 @@
 // Shared by the documentation and snippet checks. Argument order follows merui.h.
 const controls = [
   [
+    "menu_bar",
+    "Menu Bar",
+    "Navigation",
+    "Group window commands into menus that work with a mouse or keyboard.",
+    [
+      "File|New window|Open file|Export PDF\nEdit|Undo|Redo|Select all\nView|Zoom in|Zoom out|Actual size",
+    ],
+    "Separate menu groups with line feeds. The first label in each group is its heading. Commands are numbered from zero across groups. The preview reports the selected command without modifying files.",
+  ],
+  [
+    "status_bar",
+    "Status Bar",
+    "Feedback",
+    "Pair a short status message with a detail at the edge of a window.",
+    ["All changes saved", "12 files"],
+    "Try a different sync state below the preview. In your app, update the message with set_text. The trailing detail stays in place.",
+  ],
+  [
+    "list_view",
+    "List View",
+    "Selection",
+    "Choose one destination from a compact list.",
+    ["Library|Recent|Shared|Favorites", 0],
+    "Select a row with a click or the arrow keys. Items are separated by pipes. The selected index starts at zero.",
+  ],
+  [
+    "timeline",
+    "Timeline",
+    "Navigation",
+    "Follow a sequence of milestones and select the current step.",
+    ["Draft created|Design review|Ready to publish|Published", 1],
+    "Select a milestone to mark earlier steps complete. The selected index starts at zero. Use set_value to move the timeline from your application.",
+  ],
+  [
+    "carousel",
+    "Carousel",
+    "Display",
+    "Browse three landscape illustrations with arrows, dots or a swipe.",
+    ["../docs/alpine.jpg|../docs/dusk.jpg|../docs/lunar.jpg", 0],
+    "Use the left and right arrow keys or swipe in the preview. The carousel wraps in both directions. Native examples use local paths relative to the desktop directory. All files must be readable.",
+  ],
+  [
+    "image_viewer",
+    "Image Viewer",
+    "Display",
+    "Zoom into an image and pan to explore its details.",
+    ["../docs/lunar.jpg", 100],
+    "Use + and − to zoom from 100% to 300%. Drag the enlarged image or use the arrow keys in the preview. Double-click to return to fit. Run the native example from the desktop directory and scroll to pan.",
+  ],
+  [
     "avatar",
     "Avatar",
     "Display",
@@ -501,6 +551,11 @@ function example(item, lang, full = false, args = item.args) {
     );
   }
   const action = [
+    "menu_bar",
+    "list_view",
+    "timeline",
+    "carousel",
+    "image_viewer",
     "tag_input",
     "combobox",
     "notification_center",
