@@ -80,9 +80,32 @@ static NSDate *parseDate(NSInteger value) {
 @property(nonatomic) int32_t percent;
 @end
 
+@interface MerNav : NSStackView
+@property(nonatomic) int32_t handle, current, count;
+@property(nonatomic,strong) NSTextField *caption;
+@property(nonatomic) BOOL disabled;
+- (void)move:(NSButton *)sender;
+- (void)refresh;
+@end
+@interface MerLoading : NSView
+@property(nonatomic) int32_t lines;
+@property(nonatomic,strong) NSProgressIndicator *wheel;
+@property(nonatomic,strong) NSTimer *timer;
+- (void)showLoading:(BOOL)active;
+@end
+@interface MerPalette : NSObject <NSSearchFieldDelegate,NSTableViewDataSource,NSTableViewDelegate>
+@property(nonatomic,copy) NSArray<NSString *> *items;
+@property(nonatomic,strong) NSMutableArray<NSNumber *> *matches;
+@property(nonatomic,strong) NSTableView *table;
+@property(nonatomic,strong) NSSearchField *query;
+@property(nonatomic,strong) NSAlert *alert;
+- (void)open:(NSButton *)sender;
+@end
+
 @interface MerWindow : NSObject <NSWindowDelegate,NSTabViewDelegate>
 @property(nonatomic,strong) NSMutableDictionary *actions;
 @property(nonatomic,strong) NSMutableDictionary *answers;
+@property(nonatomic,strong) NSMutableDictionary *files;
 @property(nonatomic,strong) NSMutableDictionary *panels;
 @property(nonatomic,strong) NSView *toast;
 @property(nonatomic,strong) NSWindow *window;
@@ -114,6 +137,19 @@ static NSDate *parseDate(NSInteger value) {
 }
 - (void)openMenu:(NSButton *)button {
     [button.menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(0,NSMinY(button.bounds)) inView:button];
+}
+- (void)pickFile:(NSButton *)sender {
+    NSOpenPanel *panel = [NSOpenPanel openPanel];
+    panel.canChooseDirectories = NO;
+    panel.allowsMultipleSelection = NO;
+    NSNumber *key = @(sender.tag);
+    [panel beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result){
+        if (result!=NSModalResponseOK || !panel.URL.path || self.closed) return;
+        self.files[key] = panel.URL.path;
+        sender.title = panel.URL.lastPathComponent;
+        self.event = key.intValue;
+        [self wake];
+    }];
 }
 - (void)activate:(NSControl *)sender {
     if ([sender isKindOfClass:MerStepper.class])
@@ -207,6 +243,7 @@ int32_t mer_open(const char *title) {
         app = [MerWindow new];
         app.actions = [NSMutableDictionary dictionary];
         app.panels = [NSMutableDictionary dictionary];
+        app.files = [NSMutableDictionary dictionary];
         app.answers = [NSMutableDictionary dictionary];
         app.controls = [NSMutableDictionary dictionary];
         app.window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 460, 320)
@@ -332,6 +369,12 @@ int32_t mer_set_progress(int32_t handle, int32_t percent) {
 }
 int32_t mer_enable(int32_t handle, int32_t enabled) {
     NSView *view = app.controls[@(handle)];
+    if ([view isKindOfClass:MerNav.class]) {
+        MerNav *nav = (MerNav *)view;
+        nav.disabled = !enabled;
+        [nav refresh];
+        return 1;
+    }
     if ([view isKindOfClass:MerRadios.class]) {
         for (NSButton *radio in [(MerRadios *)view arrangedSubviews]) radio.enabled = enabled!=0;
         return 1;
@@ -507,6 +550,8 @@ static NSColor *rgbColor(int32_t rgb) {
 
 int32_t mer_value(int32_t handle) {
     NSView *v = app.controls[@(handle)];
+    if ([v isKindOfClass:MerNav.class]) return [(MerNav *)v current];
+    if ([v isKindOfClass:MerLoading.class]) return !v.hidden;
     if ([v isKindOfClass:NSColorWell.class]) {
         NSColor *color = [[(NSColorWell *)v color] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
         if (!color) return -1;
@@ -548,6 +593,18 @@ int32_t mer_value(int32_t handle) {
 int32_t mer_set_value(int32_t handle,int32_t value) {
     NSView *v = app.controls[@(handle)];
     if (!v || value < 0 || app.answers[@(handle)]) return 0;
+    if ([v isKindOfClass:MerNav.class]) {
+        MerNav *nav = (MerNav *)v;
+        if (nav.caption ? (value<1 || value>nav.count) : value>=nav.count) return 0;
+        nav.current = value;
+        [nav refresh];
+        return 1;
+    }
+    if ([v isKindOfClass:MerLoading.class]) {
+        if (value>1) return 0;
+        [(MerLoading *)v showLoading:value];
+        return 1;
+    }
     if ([v isKindOfClass:NSColorWell.class]) {
         if (value>0xffffff) return 0;
         [(NSColorWell *)v setColor:rgbColor(value)];
@@ -621,8 +678,10 @@ int32_t mer_set_value(int32_t handle,int32_t value) {
 int32_t mer_read(int32_t handle,char *buffer,size_t capacity) {
     @autoreleasepool {
         NSTextField *input = (NSTextField *)app.controls[@(handle)];
-        if (![input isKindOfClass:NSTextField.class] || !input.editable) return -1;
-        const char *bytes = input.stringValue.UTF8String;
+        NSString *text = app.files[@(handle)];
+        if (!text && [input isKindOfClass:NSTextField.class] && input.editable) text = input.stringValue;
+        if (!text) return -1;
+        const char *bytes = text.UTF8String;
         size_t size = strlen(bytes);
         if (size > INT32_MAX) return -1;
         if (buffer && capacity > size) memcpy(buffer,bytes,size+1);
@@ -1156,5 +1215,218 @@ int32_t mer_split_view(const char *left,const char *right,int32_t percent) {
         split.handle = add(split);
         mer_set_value(split.handle,percent);
         return split.handle;
+    }
+}
+
+@implementation MerPalette
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)table { return self.matches.count; }
+- (NSView *)tableView:(NSTableView *)table viewForTableColumn:(NSTableColumn *)column row:(NSInteger)row {
+    return [NSTextField labelWithString:self.items[self.matches[row].integerValue]];
+}
+- (void)controlTextDidChange:(NSNotification *)note { [self filterCommands]; }
+- (void)filterCommands {
+    self.matches = [NSMutableArray array];
+    for (NSUInteger i=0;i<self.items.count;i++)
+        if (!self.query.stringValue.length || [self.items[i] localizedCaseInsensitiveContainsString:self.query.stringValue])
+            [self.matches addObject:@(i)];
+    [self.table reloadData];
+    self.alert.buttons.firstObject.enabled = self.matches.count>0;
+    if (self.matches.count) [self.table selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
+}
+- (void)runCommand:(id)sender {
+    if (self.table.selectedRow>=0) [self.alert.buttons.firstObject performClick:nil];
+}
+- (BOOL)control:(NSControl *)control textView:(NSTextView *)view doCommandBySelector:(SEL)command {
+    if (command==@selector(insertNewline:)) { [self runCommand:nil]; return YES; }
+    if (command==@selector(cancelOperation:)) { [self.alert.buttons.lastObject performClick:nil]; return YES; }
+    if (command!=@selector(moveUp:) && command!=@selector(moveDown:)) return NO;
+    NSInteger count = self.matches.count;
+    if (!count) return YES;
+    NSInteger row = (self.table.selectedRow+count+(command==@selector(moveUp:) ? -1 : 1))%count;
+    [self.table selectRowIndexes:[NSIndexSet indexSetWithIndex:row] byExtendingSelection:NO];
+    [self.table scrollRowToVisible:row];
+    return YES;
+}
+- (void)open:(NSButton *)sender {
+    self.alert = [NSAlert new];
+    self.alert.messageText = @"Command Palette";
+    [self.alert addButtonWithTitle:@"Run"];
+    [self.alert addButtonWithTitle:@"Cancel"].keyEquivalent = @"\e";
+    NSView *body = [[NSView alloc] initWithFrame:NSMakeRect(0,0,320,200)];
+    self.query = [[NSSearchField alloc] initWithFrame:NSMakeRect(0,172,320,26)];
+    self.query.placeholderString = @"Search commands";
+    self.query.delegate = self;
+    [body addSubview:self.query];
+    NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(0,0,320,162)];
+    scroll.hasVerticalScroller = YES;
+    self.table = [[NSTableView alloc] initWithFrame:scroll.bounds];
+    NSTableColumn *col = [[NSTableColumn alloc] initWithIdentifier:@"Command"];
+    col.width = 298;
+    [self.table addTableColumn:col];
+    self.table.headerView = nil;
+    self.table.rowHeight = 28;
+    self.table.dataSource = self;
+    self.table.delegate = self;
+    self.table.target = self;
+    self.table.action = @selector(runCommand:);
+    scroll.documentView = self.table;
+    [body addSubview:scroll];
+    self.alert.accessoryView = body;
+    [self filterCommands];
+    self.alert.window.initialFirstResponder = self.query;
+    MerWindow *owner = app;
+    [self.alert beginSheetModalForWindow:owner.window completionHandler:^(NSModalResponse result){
+        NSInteger row = self.table.selectedRow;
+        if (result==NSAlertFirstButtonReturn && row>=0 && !owner.closed) {
+            owner.answers[@(sender.tag)] = self.matches[row];
+            owner.event = (int32_t)sender.tag;
+            [owner wake];
+        }
+        self.alert = nil;
+    }];
+    [self.alert.window makeFirstResponder:self.query];
+}
+@end
+
+int32_t mer_command_palette(const char *trigger,const char *items) {
+    @autoreleasepool {
+        NSArray *commands = options(items,0);
+        if (!commands) return 0;
+        int32_t key = mer_secondary(trigger);
+        if (!key) return 0;
+        MerPalette *palette = [MerPalette new];
+        palette.items = commands;
+        app.panels[@(key)] = palette;
+        app.answers[@(key)] = @(-1);
+        NSButton *button = (NSButton *)app.controls[@(key)];
+        button.target = palette;
+        button.action = @selector(open:);
+        button.keyEquivalent = @"k";
+        button.keyEquivalentModifierMask = NSEventModifierFlagCommand;
+        return key;
+    }
+}
+int32_t mer_file_picker(const char *trigger) {
+    @autoreleasepool {
+        int32_t key = mer_secondary(trigger);
+        if (!key) return 0;
+        app.files[@(key)] = @"";
+        NSButton *button = (NSButton *)app.controls[@(key)];
+        button.action = @selector(pickFile:);
+        button.cell.lineBreakMode = NSLineBreakByTruncatingMiddle;
+        return key;
+    }
+}
+
+@implementation MerNav
+- (void)refresh {
+    if (self.caption) self.caption.stringValue = [NSString stringWithFormat:@"%d of %d",self.current,self.count];
+    for (NSView *v in self.arrangedSubviews) {
+        if (![v isKindOfClass:NSButton.class]) continue;
+        NSButton *button = (NSButton *)v;
+        if (self.caption) button.enabled = !self.disabled && (button.tag<0 ? self.current>1 : self.current<self.count);
+        else {
+            button.enabled = !self.disabled;
+            button.contentTintColor = button.tag==self.current ? NSColor.labelColor : NSColor.controlAccentColor;
+            button.font = [NSFont systemFontOfSize:13 weight:button.tag==self.current ? NSFontWeightSemibold : NSFontWeightRegular];
+        }
+    }
+}
+- (void)move:(NSButton *)sender {
+    int32_t next = (int32_t)sender.tag+(self.caption ? self.current : 0);
+    if (self.current==next || !mer_set_value(self.handle,next)) return;
+    app.event = self.handle;
+    [app wake];
+}
+@end
+int32_t mer_breadcrumb(const char *items,int32_t index) {
+    @autoreleasepool {
+        NSArray *labels = options(items,index);
+        if (!labels) return 0;
+        MerNav *nav = [MerNav new];
+        nav.count = (int32_t)labels.count;
+        for (NSInteger i=0;i<nav.count;i++) {
+            if (i) [nav addArrangedSubview:[NSTextField labelWithString:@"›"]];
+            NSButton *button = [NSButton buttonWithTitle:labels[i] target:nav action:@selector(move:)];
+            button.bordered = NO;
+            button.tag = i;
+            button.cell.lineBreakMode = NSLineBreakByTruncatingMiddle;
+            [nav addArrangedSubview:button];
+        }
+        [nav addArrangedSubview:[NSView new]];
+        nav.handle = add(nav);
+        mer_set_value(nav.handle,index);
+        return nav.handle;
+    }
+}
+int32_t mer_pagination(int32_t pages,int32_t page) {
+    @autoreleasepool {
+        if (!app || page<1 || page>pages) return 0;
+        MerNav *nav = [MerNav new];
+        nav.count = pages;
+        nav.caption = [NSTextField labelWithString:@""];
+        NSButton *back = [NSButton buttonWithTitle:@"Previous" target:nav action:@selector(move:)];
+        NSButton *next = [NSButton buttonWithTitle:@"Next" target:nav action:@selector(move:)];
+        back.tag = -1;
+        next.tag = 1;
+        for (NSView *view in @[back,[NSView new],nav.caption,[NSView new],next]) [nav addArrangedSubview:view];
+        nav.handle = add(nav);
+        mer_set_value(nav.handle,page);
+        return nav.handle;
+    }
+}
+
+@implementation MerLoading
+- (void)showLoading:(BOOL)active {
+    self.hidden = !active;
+    [self.timer invalidate];
+    self.timer = nil;
+    if (self.wheel) {
+        if (active) [self.wheel startAnimation:nil];
+        else [self.wheel stopAnimation:nil];
+    } else if (active && !NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion) {
+        __weak MerLoading *weakSelf = self;
+        self.timer = [NSTimer scheduledTimerWithTimeInterval:1.0/24 repeats:YES block:^(NSTimer *timer){
+            (void)timer;
+            weakSelf.needsDisplay = YES;
+        }];
+    }
+}
+- (void)dealloc { [_timer invalidate]; }
+- (void)drawRect:(NSRect)dirtyRect {
+    CGFloat alpha = self.timer ? .15+.06*sin(NSDate.timeIntervalSinceReferenceDate*4) : .15;
+    [[NSColor.labelColor colorWithAlphaComponent:alpha] setFill];
+    for (int i=0;i<self.lines;i++) {
+        CGFloat width = self.bounds.size.width*(i==0 ? .62 : (i%2 ? 1 : .81));
+        [[NSBezierPath bezierPathWithRoundedRect:NSMakeRect(0,i*21+4,width,12) xRadius:6 yRadius:6] fill];
+    }
+}
+@end
+int32_t mer_skeleton(int32_t lines,int32_t active) {
+    @autoreleasepool {
+        if (!app || lines<1 || lines>12 || active<0 || active>1) return 0;
+        MerLoading *view = [MerLoading new];
+        view.lines = lines;
+        [view.heightAnchor constraintEqualToConstant:lines*21].active = YES;
+        int32_t key = add(view);
+        [view showLoading:active];
+        return key;
+    }
+}
+int32_t mer_spinner(const char *title,int32_t active) {
+    @autoreleasepool {
+        if (!app || !string(title) || active<0 || active>1) return 0;
+        MerLoading *view = [MerLoading new];
+        view.wheel = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(0,4,20,20)];
+        view.wheel.style = NSProgressIndicatorStyleSpinning;
+        view.wheel.indeterminate = YES;
+        [view addSubview:view.wheel];
+        NSTextField *caption = [NSTextField labelWithString:string(title)];
+        caption.frame = NSMakeRect(30,5,app.card ? 382 : 414,18);
+        [view addSubview:caption];
+        [view.heightAnchor constraintEqualToConstant:28].active = YES;
+        int32_t key = add(view);
+        [view showLoading:active];
+        return key;
     }
 }

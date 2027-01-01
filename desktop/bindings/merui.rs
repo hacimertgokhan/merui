@@ -28,6 +28,12 @@ unsafe extern "C" {
     pub fn mer_radio_group(items: *const c_char, index: i32) -> i32;
     pub fn mer_tree_view(paths: *const c_char, index: i32) -> i32;
     pub fn mer_split_view(left: *const c_char, right: *const c_char, percent: i32) -> i32;
+    pub fn mer_command_palette(trigger: *const c_char, items: *const c_char) -> i32;
+    pub fn mer_breadcrumb(items: *const c_char, index: i32) -> i32;
+    pub fn mer_pagination(pages: i32, page: i32) -> i32;
+    pub fn mer_file_picker(trigger: *const c_char) -> i32;
+    pub fn mer_skeleton(lines: i32, active: i32) -> i32;
+    pub fn mer_spinner(title: *const c_char, active: i32) -> i32;
     pub fn mer_heading(text: *const c_char) -> i32;
     pub fn mer_label(text: *const c_char) -> i32;
     pub fn mer_button(text: *const c_char) -> i32;

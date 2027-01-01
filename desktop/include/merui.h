@@ -48,6 +48,15 @@ int32_t mer_stepper(const char *title, int32_t minimum, int32_t maximum, int32_t
 int32_t mer_radio_group(const char *items, int32_t index);
 int32_t mer_tree_view(const char *paths, int32_t index);
 int32_t mer_split_view(const char *left, const char *right, int32_t percent);
+/* Separate commands and breadcrumbs with |. Indices start at zero.
+   Pagination starts at 1. Read the selected file path with mer_read.
+   Skeleton takes 1..12 lines. Loading indicators use 1 to show, 0 to hide. */
+int32_t mer_command_palette(const char *trigger, const char *items);
+int32_t mer_breadcrumb(const char *items, int32_t index);
+int32_t mer_pagination(int32_t pages, int32_t page);
+int32_t mer_file_picker(const char *trigger);
+int32_t mer_skeleton(int32_t lines, int32_t active);
+int32_t mer_spinner(const char *title, int32_t active);
 int32_t mer_heading(const char *text);
 int32_t mer_label(const char *text);
 int32_t mer_button(const char *title);

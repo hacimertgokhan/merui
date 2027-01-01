@@ -5,7 +5,7 @@
 #include <memory>
 
 namespace {
-enum class Kind { Text, Button, Check, Toggle, Field, Progress, Slider, Select, Segments, Color, Time, Stepper, Radio, Tree, Split, Date, Calendar, Command, Accordion, Modal, Tabs, Table, Sidebar, Rule };
+enum class Kind { Text, Button, Check, Toggle, Field, Progress, Slider, Select, Segments, Crumb, Paging, File, Loading, Color, Time, Stepper, Radio, Tree, Split, Date, Calendar, Command, Accordion, Modal, Tabs, Table, Sidebar, Rule };
 struct Control { QWidget *widget; Kind kind; };
 struct Session final : QObject {
     bool eventFilter(QObject *object, QEvent *event) override {
@@ -175,6 +175,8 @@ int32_t mer_theme(int32_t mode) {
         QComboBox { min-width:128px; }
         QComboBox QAbstractItemView { background:%3; selection-background-color:#087cf0; selection-color:white; }
         QLineEdit[role=search] { border-radius:16px; }
+        QPushButton[crumb=true] { color:#438def; background:transparent; border:none; padding:4px; }
+        QPushButton[crumb=true]:checked { color:%1; font-weight:600; }
         QPushButton:hover { border-color:#438def; }
         QPushButton[role=primary] { background:#066ad6; border-color:#066ad6; color:white; font-weight:600; }
         QPushButton[role=primary]:hover { background:#005ec2; }
@@ -261,6 +263,18 @@ static void setSwatch(QWidget *button,int rgb) {
     button->setAccessibleDescription(hex);
     button->setStyleSheet("background:"+hex+";border-radius:8px;min-width:46px;");
 }
+static void updateNav(QWidget *widget,Kind kind,int value) {
+    widget->setProperty("answer",value);
+    if (kind==Kind::Paging) {
+        int count = widget->property("count").toInt();
+        widget->findChild<QPushButton*>("previous")->setEnabled(value>1);
+        widget->findChild<QPushButton*>("next")->setEnabled(value<count);
+        widget->findChild<QLabel*>()->setText(QString("%1 of %2").arg(value).arg(count));
+    } else {
+        for (auto *button:widget->findChildren<QPushButton*>())
+            button->setChecked(button->property("index").toInt()==value);
+    }
+}
 int32_t mer_value(int32_t id) {
     auto [w,k] = get(id);
     if (!w) return -1;
@@ -284,6 +298,8 @@ int32_t mer_value(int32_t id) {
             return date.year()*10000+date.month()*100+date.day();
         }
         case Kind::Accordion: return w->findChild<QToolButton*>()->isChecked();
+        case Kind::Loading: return !w->isHidden();
+        case Kind::Crumb: case Kind::Paging:
         case Kind::Command:
         case Kind::Modal: return w->property("answer").toInt();
         case Kind::Tabs: return static_cast<QTabWidget*>(w)->currentIndex();
@@ -298,6 +314,14 @@ int32_t mer_set_value(int32_t id,int32_t value) {
     if (!w || value<0) return 0;
     QSignalBlocker guard(w);
     switch(k) {
+        case Kind::Crumb: case Kind::Paging: {
+            int count = w->property("count").toInt();
+            if (k==Kind::Paging ? (value<1 || value>count) : value>=count) return 0;
+            updateNav(w,k,value); break;
+        }
+        case Kind::Loading:
+            if (value>1) return 0;
+            w->setVisible(value!=0); break;
         case Kind::Color:
             if (value>0xffffff) return 0;
             setSwatch(w,value); break;
@@ -386,14 +410,15 @@ int32_t mer_set_text(int32_t id,const char *text) {
 }
 int32_t mer_read(int32_t id,char *out,size_t cap) {
     auto [w,k] = get(id);
-    if (!w || k!=Kind::Field) return -1;
-    auto data = static_cast<QLineEdit*>(w)->text().toUtf8();
+    if (!w || (k!=Kind::Field && k!=Kind::File)) return -1;
+    auto data = k==Kind::File ? w->property("path").toString().toUtf8()
+                            : static_cast<QLineEdit*>(w)->text().toUtf8();
     if (out && cap>size_t(data.size())) std::memcpy(out,data.constData(),data.size()+1);
     return int32_t(data.size());
 }
 int32_t mer_enable(int32_t id,int32_t enabled) {
     auto [w,k] = get(id);
-    if (!w || k==Kind::Text || k==Kind::Progress || k==Kind::Rule) return 0;
+    if (!w || k==Kind::Text || k==Kind::Loading || k==Kind::Progress || k==Kind::Rule) return 0;
     w->setEnabled(enabled!=0);
     return 1;
 }
@@ -864,4 +889,166 @@ int32_t mer_split_view(const char *left,const char *right,int32_t percent) {
         });
     }
     return id;
+}
+
+class PaletteSearch final : public QLineEdit {
+public:
+    QListWidget *results = nullptr;
+    void keyPressEvent(QKeyEvent *event) override {
+        if (event->key()==Qt::Key_Down || event->key()==Qt::Key_Up) {
+            int count = results->count();
+            int delta = event->key()==Qt::Key_Down ? 1 : -1;
+            if (count) results->setCurrentRow((results->currentRow()+count+delta)%count);
+            return;
+        }
+        QLineEdit::keyPressEvent(event);
+    }
+};
+int32_t mer_command_palette(const char *trigger,const char *items) {
+    auto labels = choices(items);
+    if (!ui || !trigger || labels.isEmpty()) return 0;
+    auto *button = new QPushButton(QString::fromUtf8(trigger).replace("&","&&"));
+    button->setProperty("answer",-1);
+    button->setShortcut(QKeySequence("Ctrl+K"));
+    int id = add(button,Kind::Command);
+    if (!id) return 0;
+    QObject::connect(button,&QPushButton::clicked,button,[=]{
+        QDialog dialog(&ui->window);
+        dialog.setWindowTitle("Command Palette");
+        dialog.resize(390,270);
+        auto *layout = new QVBoxLayout(&dialog);
+        auto *search = new PaletteSearch;
+        search->setPlaceholderText("Search commands");
+        auto *results = new QListWidget;
+        search->results = results;
+        layout->addWidget(search);
+        layout->addWidget(results);
+        auto filter = [=](const QString &query){
+            results->clear();
+            for (int i=0;i<labels.size();i++) {
+                if (!labels[i].contains(query,Qt::CaseInsensitive)) continue;
+                auto *row = new QListWidgetItem(labels[i],results);
+                row->setData(Qt::UserRole,i);
+            }
+            if (results->count()) results->setCurrentRow(0);
+        };
+        filter(QString());
+        QObject::connect(search,&QLineEdit::textChanged,&dialog,filter);
+        QObject::connect(search,&QLineEdit::returnPressed,&dialog,[&]{
+            if (results->currentItem()) dialog.accept();
+        });
+        QObject::connect(results,&QListWidget::itemClicked,&dialog,&QDialog::accept);
+        QObject::connect(results,&QListWidget::itemActivated,&dialog,&QDialog::accept);
+        if (dialog.exec()!=QDialog::Accepted || !results->currentItem()) return;
+        button->setProperty("answer",results->currentItem()->data(Qt::UserRole));
+        post(id);
+    });
+    return id;
+}
+int32_t mer_file_picker(const char *trigger) {
+    if (!ui || !trigger) return 0;
+    auto *button = new QPushButton(QString::fromUtf8(trigger).replace("&","&&"));
+    int id = add(button,Kind::File);
+    if (id) QObject::connect(button,&QPushButton::clicked,button,[=]{
+        auto path = QFileDialog::getOpenFileName(&ui->window,"Choose a file");
+        if (path.isEmpty()) return;
+        button->setProperty("path",path);
+        button->setText(button->fontMetrics().elidedText(QFileInfo(path).fileName(),Qt::ElideMiddle,310).replace("&","&&"));
+        post(id);
+    });
+    return id;
+}
+int32_t mer_breadcrumb(const char *items,int32_t index) {
+    auto labels = choices(items);
+    if (!ui || index<0 || index>=labels.size()) return 0;
+    auto *panel = new QWidget;
+    auto *layout = new QHBoxLayout(panel);
+    panel->setProperty("count",int(labels.size()));
+    int id = add(panel,Kind::Crumb);
+    if (!id) return 0;
+    for (int i=0;i<labels.size();i++) {
+        if (i) layout->addWidget(new QLabel(QString(QChar(0x203a))));
+        auto *button = new QPushButton(labels[i].replace("&","&&"));
+        button->setProperty("index",i);
+        button->setProperty("crumb",true);
+        button->setCheckable(true);
+        layout->addWidget(button);
+        QObject::connect(button,&QPushButton::clicked,panel,[=]{
+            bool changed = mer_value(id)!=i;
+            updateNav(panel,Kind::Crumb,i);
+            if (changed) post(id);
+        });
+    }
+    layout->addStretch();
+    updateNav(panel,Kind::Crumb,index);
+    return id;
+}
+int32_t mer_pagination(int32_t pages,int32_t page) {
+    if (!ui || page<1 || page>pages) return 0;
+    auto *panel = new QWidget;
+    auto *layout = new QHBoxLayout(panel);
+    panel->setProperty("count",pages);
+    int id = add(panel,Kind::Paging);
+    if (!id) return 0;
+    for (int delta:{-1,1}) {
+        if (delta==1) {
+            auto *label = new QLabel;
+            label->setAlignment(Qt::AlignCenter);
+            layout->addWidget(label,1);
+        }
+        auto *button = new QPushButton(delta<0 ? "Previous" : "Next");
+        button->setObjectName(delta<0 ? "previous" : "next");
+        layout->addWidget(button);
+        QObject::connect(button,&QPushButton::clicked,panel,[=]{
+            if (mer_set_value(id,mer_value(id)+delta)) post(id);
+        });
+    }
+    updateNav(panel,Kind::Paging,page);
+    return id;
+}
+class LoadingView final : public QWidget {
+    int lines;
+    QString title;
+    QTimer timer;
+    int frame = 0;
+public:
+    LoadingView(int count,QString text):lines(count),title(text) {
+        setFixedHeight(lines ? lines*21 : 28);
+        setAccessibleName(lines ? QStringLiteral("Loading") : title);
+        QObject::connect(&timer,&QTimer::timeout,this,[this]{frame=(frame+1)%36;update();});
+    }
+    void showEvent(QShowEvent *) override {
+        if (style()->styleHint(QStyle::SH_Widget_Animate)) timer.start(40);
+    }
+    void hideEvent(QHideEvent *) override { timer.stop(); }
+    void paintEvent(QPaintEvent *) override {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        auto color = palette().color(QPalette::WindowText);
+        if (!lines) {
+            painter.setPen(QPen(color,2.5,Qt::SolidLine,Qt::RoundCap));
+            painter.drawArc(3,4,19,19,-frame*160,16*270);
+            painter.setPen(color);
+            painter.drawText(rect().adjusted(32,0,0,0),Qt::AlignVCenter|Qt::AlignLeft,title);
+            return;
+        }
+        color.setAlpha(25+qAbs(18-frame)*2);
+        painter.setBrush(color);
+        painter.setPen(Qt::NoPen);
+        for (int i=0;i<lines;i++)
+            painter.drawRoundedRect(QRectF(0,21*i+4,width()*(i==0 ? .62 : (i%2 ? 1 : .81)),12),6,6);
+    }
+};
+static int loading(int lines,QString text,int active) {
+    if (!ui || active<0 || active>1) return 0;
+    auto *view = new LoadingView(lines,text);
+    int id = add(view,Kind::Loading);
+    if (id) view->setVisible(active!=0);
+    return id;
+}
+int32_t mer_skeleton(int32_t lines,int32_t active) {
+    return lines>=1 && lines<=12 ? loading(lines,QString(),active) : 0;
+}
+int32_t mer_spinner(const char *title,int32_t active) {
+    return title ? loading(0,QString::fromUtf8(title),active) : 0;
 }

@@ -32,6 +32,12 @@ public static class Desktop
     [DllImport(Lib, EntryPoint = "mer_radio_group")] public static extern int RadioGroup([MarshalAs(UnmanagedType.LPUTF8Str)] string items, int index);
     [DllImport(Lib, EntryPoint = "mer_tree_view")] public static extern int TreeView([MarshalAs(UnmanagedType.LPUTF8Str)] string paths, int index);
     [DllImport(Lib, EntryPoint = "mer_split_view")] public static extern int SplitView([MarshalAs(UnmanagedType.LPUTF8Str)] string left, [MarshalAs(UnmanagedType.LPUTF8Str)] string right, int percent);
+    [DllImport(Lib, EntryPoint = "mer_command_palette")] public static extern int CommandPalette([MarshalAs(UnmanagedType.LPUTF8Str)] string trigger, [MarshalAs(UnmanagedType.LPUTF8Str)] string items);
+    [DllImport(Lib, EntryPoint = "mer_breadcrumb")] public static extern int Breadcrumb([MarshalAs(UnmanagedType.LPUTF8Str)] string items, int index);
+    [DllImport(Lib, EntryPoint = "mer_pagination")] public static extern int Pagination(int pages, int page);
+    [DllImport(Lib, EntryPoint = "mer_file_picker")] public static extern int FilePicker([MarshalAs(UnmanagedType.LPUTF8Str)] string trigger);
+    [DllImport(Lib, EntryPoint = "mer_skeleton")] public static extern int Skeleton(int lines, int active);
+    [DllImport(Lib, EntryPoint = "mer_spinner")] public static extern int Spinner([MarshalAs(UnmanagedType.LPUTF8Str)] string title, int active);
     [DllImport(Lib, EntryPoint = "mer_heading")] public static extern int Heading([MarshalAs(UnmanagedType.LPUTF8Str)] string text);
     [DllImport(Lib, EntryPoint = "mer_label")] public static extern int Label([MarshalAs(UnmanagedType.LPUTF8Str)] string text);
     [DllImport(Lib, EntryPoint = "mer_button")] public static extern int Button([MarshalAs(UnmanagedType.LPUTF8Str)] string text);

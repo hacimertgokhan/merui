@@ -1,6 +1,6 @@
 # MerUI Desktop guide
 
-MerUI exposes 39 controls through the [C API](include/merui.h). The Blood, Rust, C++ and C# bindings call the same functions. All commands below start in `desktop/`.
+MerUI exposes 45 controls through the [C API](include/merui.h). The Blood, Rust, C++ and C# bindings call the same functions. All commands below start in `desktop/`.
 
 | Platform | Runtime | Build requirements |
 | --- | --- | --- |
@@ -185,3 +185,10 @@ All six controls emit their handle. Use `mer_value` to read the current value an
 | `mer_radio_group("Draft\|Final", 0)` | Zero-based option index |
 | `mer_tree_view("Files\|Files/Notes\|Archive", 1)` | Index in the original path list, independent of expansion. Use unique paths and list parents before children. |
 | `mer_split_view("Notes", "Preview", 40)` | Left pane width from 15 to 85 percent. Both panes display plain text. |
+
+### Commands, files and loading states
+
+- `mer_command_palette("Commands", "New|Open|Export")` opens with a click or Command-K on macOS and Ctrl-K on Windows and Linux. Filter, use the arrow keys, then press Enter. The event reports the original zero-based command index through `mer_value`. It starts at −1.
+- `mer_breadcrumb("Library|Design|Icons", 2)` selects a zero-based path segment. `mer_pagination(12, 1)` starts on page 1 of 12. Both support silent changes with `mer_set_value`.
+- `mer_file_picker("Choose file")` returns a button handle. On selection, query `mer_read(handle, NULL, 0)` for the UTF-8 path length and allocate one extra byte for the terminator. Canceling keeps the previous selection and emits no event. MerUI does not read the file contents.
+- Show a placeholder with `mer_skeleton(3, 1)` or `mer_spinner("Syncing", 1)`. A skeleton accepts 1 through 12 lines. Call `mer_set_value(handle, 0)` to stop and hide either indicator or pass 1 to restart it. Keep the GUI event loop responsive while work runs.

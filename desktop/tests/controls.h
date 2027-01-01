@@ -22,6 +22,24 @@ static void controls(void) {
     VERIFY(mer_banner("Update","Ready",0) && !mer_banner("","",-1));
     VERIFY(mer_stat("Downloads","1,248","+12% this week"));
     VERIFY(mer_section("Profile") && mer_divider());
+    int palette = mer_command_palette("Commands","Open|Save");
+    VERIFY(palette && mer_value(palette)==-1 && !mer_set_value(palette,0));
+    VERIFY(!mer_command_palette("Commands","Open|"));
+    int file = mer_file_picker("Choose");
+    char path[2] = "x";
+    VERIFY(file && mer_read(file,path,sizeof(path))==0 && path[0]==0);
+    int crumb = mer_breadcrumb("Files|Work|Notes",2);
+    VERIFY(crumb && mer_value(crumb)==2 && mer_set_value(crumb,0) && !mer_set_value(crumb,3));
+    int paging = mer_pagination(8,1);
+    VERIFY(paging && mer_set_value(paging,8) && mer_value(paging)==8);
+    VERIFY(!mer_set_value(paging,0) && !mer_set_value(paging,9) && !mer_pagination(0,1));
+    int loading[] = {mer_skeleton(3,1),mer_spinner("Loading",1)};
+    for (int i=0;i<2;i++) {
+        VERIFY(loading[i] && mer_value(loading[i])==1);
+        VERIFY(mer_set_value(loading[i],0) && mer_value(loading[i])==0);
+        VERIFY(mer_set_value(loading[i],1) && !mer_set_value(loading[i],2));
+    }
+    VERIFY(!mer_skeleton(13,1) && !mer_spinner("Loading",-1));
     int widgets[] = {mer_color_picker("Color",0x3578fa),mer_time_picker("Time",570),
         mer_stepper("Copies",1,10,3),mer_radio_group("A|B|C",1),
         mer_tree_view("Files|Files/A|Files/A/B|Notes",2),mer_split_view("Left","Right",40)};

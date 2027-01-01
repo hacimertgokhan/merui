@@ -50,6 +50,12 @@ public:
     int radio_group(const char *items, int32_t index) const { return mer_radio_group(items, index); }
     int tree_view(const char *paths, int32_t index) const { return mer_tree_view(paths, index); }
     int split_view(const char *left, const char *right, int32_t percent) const { return mer_split_view(left, right, percent); }
+    int command_palette(const char *trigger, const char *items) const { return mer_command_palette(trigger, items); }
+    int breadcrumb(const char *items, int32_t index) const { return mer_breadcrumb(items, index); }
+    int pagination(int32_t pages, int32_t page) const { return mer_pagination(pages, page); }
+    int file_picker(const char *trigger) const { return mer_file_picker(trigger); }
+    int skeleton(int32_t lines, int32_t active) const { return mer_skeleton(lines, active); }
+    int spinner(const char *title, int32_t active) const { return mer_spinner(title, active); }
     int heading(const char* text) const { return mer_heading(text); }
     int label(const char* text) const { return mer_label(text); }
     int button(const char* text) const { return mer_button(text); }
