@@ -18,14 +18,20 @@ static BOOL dark(NSView *view) {
 @end
 
 @interface MerRow : NSView
+@property(nonatomic) NSInteger variant;
+@property(nonatomic,strong) NSColor *tint;
+@property(nonatomic) CGFloat radius;
 @end
 @implementation MerRow
 - (void)drawRect:(NSRect)dirtyRect {
     NSBezierPath *shape = [NSBezierPath bezierPathWithRoundedRect:NSInsetRect(self.bounds,0.5,0.5)
-                                                         xRadius:11 yRadius:11];
-    [[NSColor colorWithWhite:dark(self) ? 0.205 : 1 alpha:1] setFill];
-    [shape fill];
-    [[NSColor.separatorColor colorWithAlphaComponent:0.13] setStroke];
+                                                         xRadius:self.radius ?: 11 yRadius:self.radius ?: 11];
+    NSColor *base = [NSColor colorWithWhite:dark(self) ? 0.205 : 1 alpha:1];
+    if (self.variant != 2) {
+        [(self.tint ? [self.tint colorWithAlphaComponent:0.12] : base) setFill];
+        [shape fill];
+    }
+    [[(self.tint ?: NSColor.separatorColor) colorWithAlphaComponent:self.tint ? 0.28 : 0.15] setStroke];
     [shape stroke];
 }
 @end
@@ -33,6 +39,7 @@ static BOOL dark(NSView *view) {
 @interface MerWindow : NSObject <NSWindowDelegate>
 @property(nonatomic,strong) NSWindow *window;
 @property(nonatomic,strong) NSStackView *stack;
+@property(nonatomic,strong) NSStackView *card;
 @property(nonatomic,strong) NSMutableDictionary<NSNumber *, NSView *> *controls;
 @property(nonatomic,strong) NSMutableIndexSet *checks;
 @property(nonatomic,strong) NSScrollView *scroll;
@@ -115,8 +122,8 @@ static int32_t add(NSView *view) {
     if (!app || app.closed || serial == INT32_MAX) return 0;
     int32_t handle = ++serial;
     app.controls[@(handle)] = view;
-    [app.stack addArrangedSubview:view];
-    [view.widthAnchor constraintEqualToConstant:444].active = YES;
+    [(app.card ?: app.stack) addArrangedSubview:view];
+    [view.widthAnchor constraintEqualToConstant:app.card ? 412 : 444].active = YES;
     return handle;
 }
 
@@ -125,7 +132,7 @@ static int32_t textRow(const char *s, BOOL heading) {
         NSString *value = string(s);
         if (!app || !value) return 0;
         NSTextField *label = [NSTextField wrappingLabelWithString:value];
-        label.preferredMaxLayoutWidth = 444;
+        label.preferredMaxLayoutWidth = app.card ? 412 : 444;
         label.font = [NSFont systemFontOfSize:heading ? 26 : 14
                                        weight:heading ? NSFontWeightSemibold : NSFontWeightRegular];
         label.textColor = heading ? NSColor.labelColor : NSColor.secondaryLabelColor;
@@ -251,8 +258,9 @@ int32_t mer_section(const char *s) {
         if (!app || !title) return 0;
         NSTextField *label = [NSTextField labelWithString:title];
         label.font = [NSFont systemFontOfSize:14 weight:NSFontWeightSemibold];
-        NSView *last = app.stack.arrangedSubviews.lastObject;
-        if (last) [app.stack setCustomSpacing:22 afterView:last];
+        NSStackView *target = app.card ?: app.stack;
+        NSView *last = target.arrangedSubviews.lastObject;
+        if (last) [target setCustomSpacing:22 afterView:last];
         return add(label);
     }
 }
@@ -398,5 +406,137 @@ int32_t mer_read(int32_t handle,char *buffer,size_t capacity) {
         if (size > INT32_MAX) return -1;
         if (buffer && capacity > size) memcpy(buffer,bytes,size+1);
         return (int32_t)size;
+    }
+}
+
+static NSColor *toneColor(int32_t tone) {
+    switch (tone) {
+        case 0: return NSColor.systemBlueColor;
+        case 1: return NSColor.systemGreenColor;
+        case 2: return NSColor.systemOrangeColor;
+        case 3: return NSColor.systemRedColor;
+        default: return nil;
+    }
+}
+
+static NSTextField *displayText(NSString *value, CGFloat size, BOOL strong) {
+    NSTextField *label = [NSTextField wrappingLabelWithString:value];
+    label.font = [NSFont systemFontOfSize:size weight:strong ? NSFontWeightSemibold : NSFontWeightRegular];
+    label.textColor = strong ? NSColor.labelColor : NSColor.secondaryLabelColor;
+    label.preferredMaxLayoutWidth = app.card ? 380 : 412;
+    return label;
+}
+
+static NSStackView *column(MerRow *surface, CGFloat padding) {
+    NSStackView *box = [NSStackView new];
+    box.orientation = NSUserInterfaceLayoutOrientationVertical;
+    box.alignment = NSLayoutAttributeLeading;
+    box.spacing = 5;
+    box.translatesAutoresizingMaskIntoConstraints = NO;
+    [surface addSubview:box];
+    [NSLayoutConstraint activateConstraints:@[
+        [box.leadingAnchor constraintEqualToAnchor:surface.leadingAnchor constant:padding],
+        [box.trailingAnchor constraintEqualToAnchor:surface.trailingAnchor constant:-padding],
+        [box.topAnchor constraintEqualToAnchor:surface.topAnchor constant:padding],
+        [box.bottomAnchor constraintEqualToAnchor:surface.bottomAnchor constant:-padding]
+    ]];
+    surface.radius = 14;
+    return box;
+}
+
+int32_t mer_card(const char *title,const char *subtitle,int32_t style) {
+    @autoreleasepool {
+        if (!app || app.card || !string(title) || !string(subtitle) || style < 0 || style > 2) return 0;
+        MerRow *surface = [MerRow new];
+        surface.variant = style;
+        if (style == 1) surface.tint = NSColor.systemBlueColor;
+        NSStackView *box = column(surface,16);
+        [box addArrangedSubview:displayText(string(title),17,YES)];
+        if (*subtitle) [box addArrangedSubview:displayText(string(subtitle),13,NO)];
+        [box setCustomSpacing:13 afterView:box.arrangedSubviews.lastObject];
+        box.spacing = 9;
+        int32_t handle = add(surface);
+        if (handle) app.card = box;
+        return handle;
+    }
+}
+int32_t mer_end_card(void) {
+    if (!app.card) return 0;
+    app.card = nil;
+    return 1;
+}
+
+int32_t mer_banner(const char *title,const char *message,int32_t tone) {
+    @autoreleasepool {
+        if (!app || !string(title) || !string(message) || !toneColor(tone)) return 0;
+        MerRow *surface = [MerRow new];
+        surface.tint = toneColor(tone);
+        NSStackView *box = column(surface,14);
+        [box addArrangedSubview:displayText(string(title),15,YES)];
+        [box addArrangedSubview:displayText(string(message),13,NO)];
+        return add(surface);
+    }
+}
+
+int32_t mer_badge(const char *text,int32_t tone) {
+    @autoreleasepool {
+        if (!app || !string(text) || !toneColor(tone)) return 0;
+        MerRow *pill = [MerRow new];
+        pill.tint = toneColor(tone);
+        NSStackView *box = column(pill,5);
+        NSTextField *label = displayText(string(text),12,YES);
+        label.alignment = NSTextAlignmentCenter;
+        [label.widthAnchor constraintEqualToConstant:MIN(382,ceil(label.intrinsicContentSize.width)+12)].active = YES;
+        [box addArrangedSubview:label];
+        pill.radius = 12;
+        NSStackView *line = [NSStackView stackViewWithViews:@[pill,[NSView new]]];
+        return add(line);
+    }
+}
+
+int32_t mer_stat(const char *title,const char *amount,const char *detail) {
+    @autoreleasepool {
+        if (!app || !string(title) || !string(amount) || !string(detail)) return 0;
+        MerRow *surface = [MerRow new];
+        NSStackView *box = column(surface,16);
+        [box addArrangedSubview:displayText(string(title),13,NO)];
+        [box addArrangedSubview:displayText(string(amount),28,YES)];
+        [box addArrangedSubview:displayText(string(detail),13,NO)];
+        return add(surface);
+    }
+}
+
+int32_t mer_profile(const char *initials,const char *name,const char *detail) {
+    @autoreleasepool {
+        if (!app || !string(initials) || !string(name) || !string(detail)) return 0;
+        MerRow *avatar = [MerRow new];
+        avatar.radius = 21;
+        avatar.tint = NSColor.systemIndigoColor;
+        [avatar.widthAnchor constraintEqualToConstant:42].active = YES;
+        [avatar.heightAnchor constraintEqualToConstant:42].active = YES;
+        NSTextField *letters = [NSTextField labelWithString:string(initials)];
+        letters.font = [NSFont systemFontOfSize:15 weight:NSFontWeightSemibold];
+        letters.translatesAutoresizingMaskIntoConstraints = NO;
+        [avatar addSubview:letters];
+        [letters.centerXAnchor constraintEqualToAnchor:avatar.centerXAnchor].active = YES;
+        [letters.centerYAnchor constraintEqualToAnchor:avatar.centerYAnchor].active = YES;
+        NSStackView *info = [NSStackView stackViewWithViews:@[
+            displayText(string(name),15,YES), displayText(string(detail),13,NO)]];
+        info.orientation = NSUserInterfaceLayoutOrientationVertical;
+        info.alignment = NSLayoutAttributeLeading;
+        info.spacing = 2;
+        NSStackView *line = [NSStackView stackViewWithViews:@[avatar,info]];
+        line.spacing = 12;
+        return add(line);
+    }
+}
+
+int32_t mer_detail(const char *title,const char *content) {
+    @autoreleasepool {
+        if (!app || !string(title) || !string(content)) return 0;
+        NSTextField *value = displayText(string(content),13,YES);
+        value.alignment = NSTextAlignmentRight;
+        NSStackView *line = [NSStackView stackViewWithViews:@[displayText(string(title),13,NO),[NSView new],value]];
+        return add(line);
     }
 }

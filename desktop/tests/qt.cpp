@@ -4,8 +4,10 @@
 int main() {
     controls();
     VERIFY(mer_open("Event loop"));
+    VERIFY(mer_card("Inputs","",2));
     const int field = mer_search("Find");
     const int save = mer_button("Save");
+    VERIFY(mer_end_card());
     QTimer::singleShot(50,[=]{
         auto *win = QApplication::topLevelWidgets().first();
         auto *input = win->findChild<QLineEdit*>(QString::number(field));

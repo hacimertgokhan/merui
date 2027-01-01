@@ -3,6 +3,13 @@ use std::ffi::c_char;
 unsafe extern "C" {
     pub fn mer_version() -> u32;
     pub fn mer_open(title: *const c_char) -> i32;
+    pub fn mer_card(title: *const c_char, subtitle: *const c_char, style: i32) -> i32;
+    pub fn mer_end_card() -> i32;
+    pub fn mer_badge(text: *const c_char, tone: i32) -> i32;
+    pub fn mer_profile(initials: *const c_char, name: *const c_char, detail: *const c_char) -> i32;
+    pub fn mer_banner(title: *const c_char, message: *const c_char, tone: i32) -> i32;
+    pub fn mer_stat(title: *const c_char, amount: *const c_char, detail: *const c_char) -> i32;
+    pub fn mer_detail(title: *const c_char, content: *const c_char) -> i32;
     pub fn mer_heading(text: *const c_char) -> i32;
     pub fn mer_label(text: *const c_char) -> i32;
     pub fn mer_button(text: *const c_char) -> i32;

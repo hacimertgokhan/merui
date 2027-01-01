@@ -10,6 +10,17 @@ static void controls(void) {
     VERIFY(!mer_open("Duplicate"));
     VERIFY(mer_theme(1) && mer_theme(2) && mer_theme(0) && !mer_theme(3));
     VERIFY(mer_heading("Preferences") && mer_label("Local settings"));
+    VERIFY(!mer_end_card() && !mer_card("Invalid","",3));
+    for (int i=0;i<3;i++) {
+        VERIFY(mer_card("Storage","Local files",i));
+        VERIFY(!mer_card("Nested","",0));
+        VERIFY(mer_detail("Used","12 GB") && mer_progress(60));
+        VERIFY(mer_end_card() && !mer_end_card());
+    }
+    VERIFY(mer_profile("AL","Avery Lee","Owner"));
+    VERIFY(mer_badge("Synced",1) && !mer_badge("Invalid",4));
+    VERIFY(mer_banner("Update","Ready",0) && !mer_banner("","",-1));
+    VERIFY(mer_stat("Downloads","1,248","+12% this week"));
     VERIFY(mer_section("Profile") && mer_divider());
     int field = mer_input("Name");
     const char *name = "G\303\266khan";

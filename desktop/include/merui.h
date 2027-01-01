@@ -11,6 +11,15 @@ extern "C" {
    Zero indicates a closed window or a failed operation. */
 uint32_t mer_version(void);
 int32_t mer_open(const char *title);
+/* Cards group the following controls until mer_end_card(). Do not nest cards.
+   Styles: 0 surface, 1 tinted, 2 outline. Tones: 0 info, 1 success, 2 warning, 3 error. */
+int32_t mer_card(const char *title, const char *subtitle, int32_t style);
+int32_t mer_end_card(void);
+int32_t mer_badge(const char *text, int32_t tone);
+int32_t mer_profile(const char *initials, const char *name, const char *detail);
+int32_t mer_banner(const char *title, const char *message, int32_t tone);
+int32_t mer_stat(const char *title, const char *amount, const char *detail);
+int32_t mer_detail(const char *title, const char *content);
 int32_t mer_heading(const char *text);
 int32_t mer_label(const char *text);
 int32_t mer_button(const char *title);

@@ -3,6 +3,13 @@ namespace merui
 pub extern service Desktop {
     fn version() -> u32 = "mer_version"
     fn open(title: std.ffi.CStr) -> i32 = "mer_open"
+    fn card(title: std.ffi.CStr, subtitle: std.ffi.CStr, style: i32) -> i32 = "mer_card"
+    fn end_card() -> i32 = "mer_end_card"
+    fn badge(text: std.ffi.CStr, tone: i32) -> i32 = "mer_badge"
+    fn profile(initials: std.ffi.CStr, name: std.ffi.CStr, detail: std.ffi.CStr) -> i32 = "mer_profile"
+    fn banner(title: std.ffi.CStr, message: std.ffi.CStr, tone: i32) -> i32 = "mer_banner"
+    fn stat(title: std.ffi.CStr, amount: std.ffi.CStr, detail: std.ffi.CStr) -> i32 = "mer_stat"
+    fn detail(title: std.ffi.CStr, content: std.ffi.CStr) -> i32 = "mer_detail"
     fn heading(text: std.ffi.CStr) -> i32 = "mer_heading"
     fn label(text: std.ffi.CStr) -> i32 = "mer_label"
     fn button(text: std.ffi.CStr) -> i32 = "mer_button"

@@ -25,6 +25,13 @@ public:
     int theme(int32_t mode) const { return mer_theme(mode); }
     int read(int id, char* data, size_t capacity) const { return mer_read(id, data, capacity); }
     int next() const { return mer_next(); }
+    int card(const char *title, const char *subtitle, int32_t style) const { return mer_card(title, subtitle, style); }
+    int end_card() const { return mer_end_card(); }
+    int badge(const char *text, int32_t tone) const { return mer_badge(text, tone); }
+    int profile(const char *initials, const char *name, const char *detail) const { return mer_profile(initials, name, detail); }
+    int banner(const char *title, const char *message, int32_t tone) const { return mer_banner(title, message, tone); }
+    int stat(const char *title, const char *amount, const char *detail) const { return mer_stat(title, amount, detail); }
+    int detail(const char *title, const char *content) const { return mer_detail(title, content); }
     int heading(const char* text) const { return mer_heading(text); }
     int label(const char* text) const { return mer_label(text); }
     int button(const char* text) const { return mer_button(text); }

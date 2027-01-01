@@ -14,6 +14,7 @@ struct Session final : QObject {
     }
     QWidget window;
     QVBoxLayout *stack = nullptr;
+    QVBoxLayout *card = nullptr;
     QHash<int, Control> controls;
     QQueue<int> events;
     QEventLoop loop;
@@ -55,6 +56,7 @@ int add(QWidget *w, Kind kind, const char *caption = nullptr) {
     const int id = ++serial;
     w->setObjectName(QString::number(id));
     ui->controls.insert(id, {w,kind});
+    auto *target = ui->card ? ui->card : ui->stack;
     if (caption) {
         auto *row = new QFrame;
         row->setProperty("row", true);
@@ -66,8 +68,8 @@ int add(QWidget *w, Kind kind, const char *caption = nullptr) {
         layout->addWidget(label,1);
         w->setAccessibleName(label->text());
         layout->addWidget(w);
-        ui->stack->addWidget(row);
-    } else ui->stack->addWidget(w);
+        target->addWidget(row);
+    } else target->addWidget(w);
     return id;
 }
 Control get(int id) {
@@ -159,6 +161,12 @@ int32_t mer_theme(int32_t mode) {
         QWidget#merui, QWidget#body, QScrollArea { background:%2; }
         QFrame[row=true], QLineEdit, QComboBox, QPushButton { background:%3; border:1px solid %4; border-radius:9px; }
         QLabel { background:transparent; border:none; }
+        QFrame[panel=true] { background:%3; border:1px solid %4; border-radius:14px; }
+        QFrame[variant=tinted] { background:rgba(66,132,247,28); border:1px solid rgba(66,132,247,75); }
+        QFrame[variant=outline] { background:transparent; border:1px solid %4; }
+        QLabel[role=title] { font-size:16px; font-weight:600; }
+        QLabel[role=amount] { font-size:28px; font-weight:600; }
+        QLabel[role=avatar] { color:white; background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #8881eb,stop:1 #3954bf); border-radius:21px; font-weight:600; }
         QLabel[role=heading] { font-size:25px; font-weight:600; }
         QLabel[role=caption] { color:%5; }
         QLabel[role=section] { font-weight:600; padding-top:10px; }
@@ -323,4 +331,113 @@ void mer_close() {
     // Qt platform plugins must be released while the GUI thread and its TLS are alive.
     ui.reset();
     owned.reset();
+}
+
+namespace {
+QLabel *copyLabel(const char *text, const char *role) {
+    auto *result = new QLabel(QString::fromUtf8(text));
+    result->setTextFormat(Qt::PlainText);
+    result->setProperty("role",role);
+    result->setWordWrap(true);
+    return result;
+}
+
+QFrame *panel() {
+    auto *frame = new QFrame;
+    frame->setProperty("panel",true);
+    return frame;
+}
+
+QVBoxLayout *column() {
+    auto *box = new QVBoxLayout;
+    box->setContentsMargins(16,14,16,14);
+    box->setSpacing(6);
+    return box;
+}
+
+void toneStyle(QWidget *w, int tone, bool pill) {
+    const char *colors[] = {"38,125,244","22,170,105","229,143,17","230,66,67"};
+    const QString style = QString("background:rgba(%1,32);border:1px solid rgba(%1,86);").arg(colors[tone]);
+    w->setStyleSheet(pill ? "QLabel{"+style+"border-radius:12px;padding:3px 10px;font-size:12px;font-weight:600;}"
+                           : "QFrame[panel=true]{"+style+"border-radius:12px;}");
+}
+}
+
+int32_t mer_card(const char *title, const char *subtitle, int32_t style) {
+    if (!ui || ui->card || !title || !subtitle || style<0 || style>2) return 0;
+    auto *w = panel();
+    w->setProperty("variant",style==1?"tinted":style==2?"outline":"surface");
+    auto *box = column();
+    w->setLayout(box);
+    box->addWidget(copyLabel(title,"title"));
+    if (*subtitle) box->addWidget(copyLabel(subtitle,"caption"));
+    box->addSpacing(4);
+    int id = add(w,Kind::Rule);
+    if (id) ui->card = box;
+    return id;
+}
+int32_t mer_end_card() {
+    if (!ui || !ui->card) return 0;
+    ui->card = nullptr;
+    return 1;
+}
+int32_t mer_badge(const char *text,int32_t tone) {
+    if (!ui || !text || tone<0 || tone>3) return 0;
+    auto *row = new QWidget;
+    auto *line = new QHBoxLayout(row);
+    line->setContentsMargins(0,0,0,0);
+    auto *badge = copyLabel(text,"badge");
+    badge->setWordWrap(false);
+    toneStyle(badge,tone,true);
+    line->addWidget(badge);
+    line->addStretch();
+    return add(row,Kind::Rule);
+}
+int32_t mer_banner(const char *title,const char *message,int32_t tone) {
+    if (!ui || !title || !message || tone<0 || tone>3) return 0;
+    auto *w = panel();
+    toneStyle(w,tone,false);
+    auto *box = column();
+    w->setLayout(box);
+    box->addWidget(copyLabel(title,"title"));
+    box->addWidget(copyLabel(message,"caption"));
+    return add(w,Kind::Rule);
+}
+int32_t mer_stat(const char *title,const char *amount,const char *detail) {
+    if (!ui || !title || !amount || !detail) return 0;
+    auto *w = panel();
+    auto *box = column();
+    w->setLayout(box);
+    box->addWidget(copyLabel(title,"caption"));
+    box->addWidget(copyLabel(amount,"amount"));
+    box->addWidget(copyLabel(detail,"caption"));
+    return add(w,Kind::Rule);
+}
+int32_t mer_profile(const char *initials,const char *name,const char *detail) {
+    if (!ui || !initials || !name || !detail) return 0;
+    auto *row = new QWidget;
+    auto *line = new QHBoxLayout(row);
+    line->setContentsMargins(0,0,0,0);
+    line->setSpacing(12);
+    auto *avatar = copyLabel(initials,"avatar");
+    avatar->setFixedSize(42,42);
+    avatar->setAlignment(Qt::AlignCenter);
+    line->addWidget(avatar);
+    auto *box = new QVBoxLayout;
+    box->setSpacing(2);
+    box->addWidget(copyLabel(name,"title"));
+    box->addWidget(copyLabel(detail,"caption"));
+    line->addLayout(box,1);
+    return add(row,Kind::Rule);
+}
+int32_t mer_detail(const char *title,const char *content) {
+    if (!ui || !title || !content) return 0;
+    auto *row = new QWidget;
+    auto *line = new QHBoxLayout(row);
+    line->setContentsMargins(0,4,0,4);
+    line->addWidget(copyLabel(title,"caption"),1);
+    auto *value = copyLabel(content,"value");
+    value->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
+    line->addWidget(value,2);
+    return add(row,Kind::Rule);
 }

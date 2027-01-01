@@ -7,6 +7,13 @@ public static class Desktop
     private const string Lib = "merui";
     [DllImport(Lib, EntryPoint = "mer_version")] public static extern uint Version();
     [DllImport(Lib, EntryPoint = "mer_open")] public static extern int Open([MarshalAs(UnmanagedType.LPUTF8Str)] string title);
+    [DllImport(Lib, EntryPoint = "mer_card")] public static extern int Card([MarshalAs(UnmanagedType.LPUTF8Str)] string title, [MarshalAs(UnmanagedType.LPUTF8Str)] string subtitle, int style);
+    [DllImport(Lib, EntryPoint = "mer_end_card")] public static extern int EndCard();
+    [DllImport(Lib, EntryPoint = "mer_badge")] public static extern int Badge([MarshalAs(UnmanagedType.LPUTF8Str)] string text, int tone);
+    [DllImport(Lib, EntryPoint = "mer_profile")] public static extern int Profile([MarshalAs(UnmanagedType.LPUTF8Str)] string initials, [MarshalAs(UnmanagedType.LPUTF8Str)] string name, [MarshalAs(UnmanagedType.LPUTF8Str)] string detail);
+    [DllImport(Lib, EntryPoint = "mer_banner")] public static extern int Banner([MarshalAs(UnmanagedType.LPUTF8Str)] string title, [MarshalAs(UnmanagedType.LPUTF8Str)] string message, int tone);
+    [DllImport(Lib, EntryPoint = "mer_stat")] public static extern int Stat([MarshalAs(UnmanagedType.LPUTF8Str)] string title, [MarshalAs(UnmanagedType.LPUTF8Str)] string amount, [MarshalAs(UnmanagedType.LPUTF8Str)] string detail);
+    [DllImport(Lib, EntryPoint = "mer_detail")] public static extern int Detail([MarshalAs(UnmanagedType.LPUTF8Str)] string title, [MarshalAs(UnmanagedType.LPUTF8Str)] string content);
     [DllImport(Lib, EntryPoint = "mer_heading")] public static extern int Heading([MarshalAs(UnmanagedType.LPUTF8Str)] string text);
     [DllImport(Lib, EntryPoint = "mer_label")] public static extern int Label([MarshalAs(UnmanagedType.LPUTF8Str)] string text);
     [DllImport(Lib, EntryPoint = "mer_button")] public static extern int Button([MarshalAs(UnmanagedType.LPUTF8Str)] string text);

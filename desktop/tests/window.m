@@ -29,9 +29,11 @@ int main(void) {
         assert(mer_heading("Release checklist"));
         int status = mer_label("Choose both checks to prepare a build.");
         assert(status && mer_divider());
+        assert(mer_card("Preflight","",1));
         int first = mer_check("Tests passed", 0);
         int second = mer_check("Documentation updated", 1);
         int bar = mer_progress(50);
+        assert(mer_end_card());
         int done = mer_button("Prepare build");
         assert(first && second && done && bar);
         assert(!mer_checked(first) && mer_checked(second));
