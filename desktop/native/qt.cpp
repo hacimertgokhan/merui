@@ -5,7 +5,7 @@
 #include <memory>
 
 namespace {
-enum class Kind { Text, Button, Check, Toggle, Field, Progress, Slider, Select, Segments, Modal, Tabs, Table, Sidebar, Rule };
+enum class Kind { Text, Button, Check, Toggle, Field, Progress, Slider, Select, Segments, Date, Calendar, Command, Accordion, Modal, Tabs, Table, Sidebar, Rule };
 struct Control { QWidget *widget; Kind kind; };
 struct Session final : QObject {
     bool eventFilter(QObject *object, QEvent *event) override {
@@ -189,6 +189,9 @@ int32_t mer_theme(int32_t mode) {
         QHeaderView::section { background:%2; color:%5; padding:5px; border:none; }
         QListWidget::item { padding:6px; border-radius:6px; }
         QListWidget::item:selected, QTableWidget::item:selected { color:white; background:#066ad6; }
+        QToolBar, QMenu, QCalendarWidget { background:%3; border:1px solid %4; border-radius:9px; padding:4px; }
+        QToolBar QToolButton, QMenu::item { padding:6px 12px; border-radius:6px; }
+        QToolBar QToolButton:hover, QMenu::item:selected { background:#066ad6; color:white; }
         QTabBar::tab { background:%4; padding:6px 12px; border-radius:7px; }
         QTabBar::tab:selected { background:%3; border:1px solid %4; }
     )").arg(dark?"#f1f1f4":"#1c1c20",dark?"#232326":"#f3f3f7",dark?"#343438":"#ffffff",
@@ -260,6 +263,13 @@ int32_t mer_value(int32_t id) {
         case Kind::Slider: return static_cast<QSlider*>(w)->value();
         case Kind::Progress: return static_cast<QProgressBar*>(w)->value();
         case Kind::Select: return static_cast<QComboBox*>(w)->currentIndex();
+        case Kind::Date: case Kind::Calendar: {
+            QDate date = k==Kind::Date ? static_cast<QDateEdit*>(w)->date()
+                                       : static_cast<QCalendarWidget*>(w)->selectedDate();
+            return date.year()*10000+date.month()*100+date.day();
+        }
+        case Kind::Accordion: return w->findChild<QToolButton*>()->isChecked();
+        case Kind::Command:
         case Kind::Modal: return w->property("answer").toInt();
         case Kind::Tabs: return static_cast<QTabWidget*>(w)->currentIndex();
         case Kind::Table: return static_cast<QTableWidget*>(w)->currentRow();
@@ -285,6 +295,16 @@ int32_t mer_set_value(int32_t id,int32_t value) {
         case Kind::Select:
             if (value>=static_cast<QComboBox*>(w)->count()) return 0;
             static_cast<QComboBox*>(w)->setCurrentIndex(value); break;
+        case Kind::Date: case Kind::Calendar: {
+            QDate date(value/10000,value/100%100,value%100);
+            if (!date.isValid() || value<19000101 || value>99991231) return 0;
+            if (k==Kind::Date) static_cast<QDateEdit*>(w)->setDate(date);
+            else static_cast<QCalendarWidget*>(w)->setSelectedDate(date);
+            break;
+        }
+        case Kind::Accordion:
+            if (value>1) return 0;
+            w->findChild<QToolButton*>()->setChecked(value!=0); break;
         case Kind::Tabs:
             if (value>=static_cast<QTabWidget*>(w)->count()) return 0;
             static_cast<QTabWidget*>(w)->setCurrentIndex(value); break;
@@ -574,5 +594,115 @@ int32_t mer_table(const char *headers,const char *rows,int32_t index) {
     if (id) QObject::connect(table,&QTableWidget::currentCellChanged,[id](int row,int,int previous,int){
         if (row>=0 && row!=previous) post(id);
     });
+    return id;
+}
+
+static int dateControl(const char *title,int value) {
+    QDate date(value/10000,value/100%100,value%100);
+    if (!ui || !date.isValid() || value<19000101 || value>99991231) return 0;
+    if (title) {
+        auto *edit = new QDateEdit(date);
+        edit->setDateRange(QDate(1900,1,1),QDate(9999,12,31));
+        edit->setCalendarPopup(true);
+        edit->setKeyboardTracking(false);
+        int id = add(edit,Kind::Date,title);
+        if (id) QObject::connect(edit,&QDateEdit::dateChanged,[id]{post(id);});
+        return id;
+    }
+    auto *calendar = new QCalendarWidget;
+    calendar->setDateRange(QDate(1900,1,1),QDate(9999,12,31));
+    calendar->setVerticalHeaderFormat(QCalendarWidget::NoVerticalHeader);
+    calendar->setSelectedDate(date);
+    int id = add(calendar,Kind::Calendar);
+    if (id) QObject::connect(calendar,&QCalendarWidget::selectionChanged,[id]{post(id);});
+    return id;
+}
+int32_t mer_date_picker(const char *title,int32_t date) { return title ? dateControl(title,date) : 0; }
+int32_t mer_calendar(int32_t date) { return dateControl(nullptr,date); }
+
+static int commands(const char *trigger,const char *items) {
+    auto labels = choices(items);
+    if (!ui || labels.isEmpty()) return 0;
+    auto *button = trigger ? new QPushButton(QString::fromUtf8(trigger).replace("&","&&")) : nullptr;
+    auto *bar = trigger ? nullptr : new QToolBar;
+    QWidget *widget = button ? static_cast<QWidget*>(button) : bar;
+    widget->setProperty("answer",-1);
+    int id = add(widget,Kind::Command);
+    if (!id) return 0;
+    QMenu *menu = nullptr;
+    if (button) {
+        menu = new QMenu(button);
+        button->setMenu(menu);
+        button->setContextMenuPolicy(Qt::CustomContextMenu);
+        QObject::connect(button,&QWidget::customContextMenuRequested,menu,[=](QPoint point){
+            menu->popup(button->mapToGlobal(point));
+        });
+    }
+    for (int i=0;i<labels.size();i++) {
+        auto *action = new QAction(labels[i].replace("&","&&"),widget);
+        if (menu) menu->addAction(action);
+        else bar->addAction(action);
+        QObject::connect(action,&QAction::triggered,widget,[=]{
+            widget->setProperty("answer",i);
+            post(id);
+        });
+    }
+    return id;
+}
+int32_t mer_context_menu(const char *trigger,const char *items) { return trigger ? commands(trigger,items) : 0; }
+int32_t mer_toolbar(const char *items) { return commands(nullptr,items); }
+
+int32_t mer_popover(const char *trigger,const char *title,const char *message) {
+    if (!ui || !title || !message) return 0;
+    int id = button(trigger,false);
+    if (!id) return 0;
+    auto *w = static_cast<QPushButton*>(get(id).widget);
+    auto *pop = new QFrame(w,Qt::Popup);
+    pop->setProperty("panel",true);
+    auto *layout = new QVBoxLayout(pop);
+    auto *heading = new QLabel(QString::fromUtf8(title));
+    heading->setTextFormat(Qt::PlainText);
+    heading->setProperty("role","title");
+    auto *body = new QLabel(QString::fromUtf8(message));
+    body->setTextFormat(Qt::PlainText);
+    body->setWordWrap(true);
+    layout->addWidget(heading);
+    layout->addWidget(body);
+    pop->setFixedWidth(264);
+    QObject::connect(w,&QPushButton::clicked,pop,[=]{
+        pop->adjustSize();
+        QPoint pos = w->mapToGlobal(QPoint((w->width()-pop->width())/2,w->height()));
+        if (pos.y()+pop->height()>w->screen()->availableGeometry().bottom())
+            pos.ry() -= w->height()+pop->height();
+        pop->move(pos);
+        pop->show();
+    });
+    return id;
+}
+int32_t mer_accordion(const char *title,const char *message,int32_t expanded) {
+    if (!ui || !title || !message || expanded<0 || expanded>1) return 0;
+    auto *panel = new QFrame;
+    panel->setProperty("panel",true);
+    auto *layout = new QVBoxLayout(panel);
+    auto *header = new QToolButton;
+    header->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    header->setText(QString::fromUtf8(title).replace("&","&&"));
+    header->setCheckable(true);
+    header->setAutoRaise(true);
+    auto *body = new QLabel(QString::fromUtf8(message));
+    body->setTextFormat(Qt::PlainText);
+    body->setWordWrap(true);
+    layout->addWidget(header);
+    layout->addWidget(body);
+    int id = add(panel,Kind::Accordion);
+    if (!id) return 0;
+    auto update = [=](bool open){
+        header->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
+        body->setVisible(open);
+    };
+    header->setChecked(expanded!=0);
+    update(expanded!=0);
+    QObject::connect(header,&QToolButton::toggled,panel,update);
+    QObject::connect(header,&QToolButton::clicked,[id]{post(id);});
     return id;
 }

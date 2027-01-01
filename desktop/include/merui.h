@@ -30,6 +30,15 @@ int32_t mer_tooltip(int32_t handle, const char *message);
 int32_t mer_tabs(const char *items, const char *pages, int32_t index);
 int32_t mer_sidebar(const char *items, const char *pages, int32_t index);
 int32_t mer_table(const char *headers, const char *rows, int32_t index);
+/* Gregorian dates use YYYYMMDD (19000101..99991231). Accordion uses 0/1.
+   Menu and toolbar items use |. Their last action index starts at -1.
+   Popover emits its handle when opened. */
+int32_t mer_date_picker(const char *title, int32_t date);
+int32_t mer_calendar(int32_t date);
+int32_t mer_context_menu(const char *trigger, const char *items);
+int32_t mer_popover(const char *trigger, const char *title, const char *message);
+int32_t mer_toolbar(const char *items);
+int32_t mer_accordion(const char *title, const char *message, int32_t expanded);
 int32_t mer_heading(const char *text);
 int32_t mer_label(const char *text);
 int32_t mer_button(const char *title);

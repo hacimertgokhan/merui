@@ -20,6 +20,12 @@ public static class Desktop
     [DllImport(Lib, EntryPoint = "mer_tabs")] public static extern int Tabs([MarshalAs(UnmanagedType.LPUTF8Str)] string items, [MarshalAs(UnmanagedType.LPUTF8Str)] string pages, int index);
     [DllImport(Lib, EntryPoint = "mer_sidebar")] public static extern int Sidebar([MarshalAs(UnmanagedType.LPUTF8Str)] string items, [MarshalAs(UnmanagedType.LPUTF8Str)] string pages, int index);
     [DllImport(Lib, EntryPoint = "mer_table")] public static extern int Table([MarshalAs(UnmanagedType.LPUTF8Str)] string headers, [MarshalAs(UnmanagedType.LPUTF8Str)] string rows, int index);
+    [DllImport(Lib, EntryPoint = "mer_date_picker")] public static extern int DatePicker([MarshalAs(UnmanagedType.LPUTF8Str)] string title, int date);
+    [DllImport(Lib, EntryPoint = "mer_calendar")] public static extern int Calendar(int date);
+    [DllImport(Lib, EntryPoint = "mer_context_menu")] public static extern int ContextMenu([MarshalAs(UnmanagedType.LPUTF8Str)] string trigger, [MarshalAs(UnmanagedType.LPUTF8Str)] string items);
+    [DllImport(Lib, EntryPoint = "mer_popover")] public static extern int Popover([MarshalAs(UnmanagedType.LPUTF8Str)] string trigger, [MarshalAs(UnmanagedType.LPUTF8Str)] string title, [MarshalAs(UnmanagedType.LPUTF8Str)] string message);
+    [DllImport(Lib, EntryPoint = "mer_toolbar")] public static extern int Toolbar([MarshalAs(UnmanagedType.LPUTF8Str)] string items);
+    [DllImport(Lib, EntryPoint = "mer_accordion")] public static extern int Accordion([MarshalAs(UnmanagedType.LPUTF8Str)] string title, [MarshalAs(UnmanagedType.LPUTF8Str)] string message, int expanded);
     [DllImport(Lib, EntryPoint = "mer_heading")] public static extern int Heading([MarshalAs(UnmanagedType.LPUTF8Str)] string text);
     [DllImport(Lib, EntryPoint = "mer_label")] public static extern int Label([MarshalAs(UnmanagedType.LPUTF8Str)] string text);
     [DllImport(Lib, EntryPoint = "mer_button")] public static extern int Button([MarshalAs(UnmanagedType.LPUTF8Str)] string text);

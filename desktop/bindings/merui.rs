@@ -16,6 +16,12 @@ unsafe extern "C" {
     pub fn mer_tabs(items: *const c_char, pages: *const c_char, index: i32) -> i32;
     pub fn mer_sidebar(items: *const c_char, pages: *const c_char, index: i32) -> i32;
     pub fn mer_table(headers: *const c_char, rows: *const c_char, index: i32) -> i32;
+    pub fn mer_date_picker(title: *const c_char, date: i32) -> i32;
+    pub fn mer_calendar(date: i32) -> i32;
+    pub fn mer_context_menu(trigger: *const c_char, items: *const c_char) -> i32;
+    pub fn mer_popover(trigger: *const c_char, title: *const c_char, message: *const c_char) -> i32;
+    pub fn mer_toolbar(items: *const c_char) -> i32;
+    pub fn mer_accordion(title: *const c_char, message: *const c_char, expanded: i32) -> i32;
     pub fn mer_heading(text: *const c_char) -> i32;
     pub fn mer_label(text: *const c_char) -> i32;
     pub fn mer_button(text: *const c_char) -> i32;

@@ -22,6 +22,21 @@ static void controls(void) {
     VERIFY(mer_banner("Update","Ready",0) && !mer_banner("","",-1));
     VERIFY(mer_stat("Downloads","1,248","+12% this week"));
     VERIFY(mer_section("Profile") && mer_divider());
+    VERIFY(!mer_calendar(20250229) && !mer_date_picker("Due",20260431));
+    int dates[] = {mer_date_picker("Due",20240229),mer_calendar(20240229)};
+    for (int i=0;i<2;i++) {
+        VERIFY(dates[i] && mer_value(dates[i])==20240229);
+        VERIFY(!mer_set_value(dates[i],20240230) && mer_set_value(dates[i],20270101));
+        VERIFY(mer_value(dates[i])==20270101);
+    }
+    int menu = mer_context_menu("File","Open|Copy");
+    int toolbar = mer_toolbar("Open|Save");
+    VERIFY(menu && toolbar && mer_value(menu)==-1 && mer_value(toolbar)==-1);
+    VERIFY(!mer_set_value(toolbar,1) && !mer_context_menu("File","A|"));
+    VERIFY(mer_popover("Info","File","Local copy"));
+    int fold = mer_accordion("Details","Notes",0);
+    VERIFY(fold && mer_value(fold)==0 && mer_set_value(fold,1) && mer_value(fold)==1);
+    VERIFY(!mer_set_value(fold,2) && !mer_accordion("A","B",2));
     int modal = mer_modal("Review","Publish?","Visible to everyone.","Publish");
     VERIFY(modal && mer_value(modal)==-1 && !mer_set_value(modal,1));
     int toast = mer_toast("Save","Saved");

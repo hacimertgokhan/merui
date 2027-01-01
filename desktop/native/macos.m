@@ -49,9 +49,21 @@ static BOOL dark(NSView *view) {
 @property(nonatomic) BOOL silent;
 @end
 
+static NSDate *parseDate(NSInteger value) {
+    if (value < 19000101 || value > 99991231) return nil;
+    NSDateComponents *parts = [NSDateComponents new];
+    parts.calendar = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
+    parts.year = value/10000;
+    parts.month = value/100%100;
+    parts.day = value%100;
+    parts.hour = 12;
+    return parts.isValidDate ? parts.date : nil;
+}
+
 @interface MerWindow : NSObject <NSWindowDelegate,NSTabViewDelegate>
 @property(nonatomic,strong) NSMutableDictionary *actions;
 @property(nonatomic,strong) NSMutableDictionary *answers;
+@property(nonatomic,strong) NSMutableDictionary *panels;
 @property(nonatomic,strong) NSView *toast;
 @property(nonatomic,strong) NSWindow *window;
 @property(nonatomic,strong) NSStackView *stack;
@@ -74,7 +86,26 @@ static BOOL dark(NSView *view) {
         context:nil subtype:0 data1:0 data2:0];
     [NSApp postEvent:tick atStart:YES];
 }
+- (void)choose:(NSMenuItem *)item {
+    NSNumber *key = item.representedObject;
+    self.answers[key] = @(item.tag);
+    self.event = key.intValue;
+    [self wake];
+}
+- (void)openMenu:(NSButton *)button {
+    [button.menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(0,NSMinY(button.bounds)) inView:button];
+}
 - (void)activate:(NSControl *)sender {
+    NSObject *panel = self.panels[@(sender.tag)];
+    if ([panel isKindOfClass:NSPopover.class]) {
+        NSPopover *pop = (NSPopover *)panel;
+        pop.animates = !NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion;
+        [pop showRelativeToRect:sender.bounds ofView:sender preferredEdge:NSRectEdgeMaxY];
+    } else if (panel) {
+        [(NSView *)panel setHidden:((NSButton *)sender).state == NSControlStateValueOff];
+    }
+    if ([sender isKindOfClass:NSSegmentedControl.class] && self.answers[@(sender.tag)])
+        self.answers[@(sender.tag)] = @(((NSSegmentedControl *)sender).selectedSegment);
     NSNumber *key = @(sender.tag);
     NSArray *config = self.actions[key];
     if (config.count == 3) {
@@ -106,6 +137,13 @@ static BOOL dark(NSView *view) {
         [bubble addSubview:note];
         [self.window.contentView addSubview:bubble];
         self.toast = bubble;
+        if (!NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion) {
+            bubble.alphaValue = 0;
+            [NSAnimationContext runAnimationGroup:^(NSAnimationContext *ctx) {
+                ctx.duration = 0.16;
+                bubble.animator.alphaValue = 1;
+            } completionHandler:nil];
+        }
         NSAccessibilityPostNotification(note,NSAccessibilityValueChangedNotification);
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,2*NSEC_PER_SEC),dispatch_get_main_queue(),^{
             [bubble removeFromSuperview];
@@ -143,6 +181,7 @@ int32_t mer_open(const char *title) {
         [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
         app = [MerWindow new];
         app.actions = [NSMutableDictionary dictionary];
+        app.panels = [NSMutableDictionary dictionary];
         app.answers = [NSMutableDictionary dictionary];
         app.controls = [NSMutableDictionary dictionary];
         app.window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 460, 320)
@@ -435,6 +474,12 @@ int32_t mer_segments(const char *items,int32_t index) {
 
 int32_t mer_value(int32_t handle) {
     NSView *v = app.controls[@(handle)];
+    if ([v isKindOfClass:NSDatePicker.class]) {
+        NSDatePicker *picker = (NSDatePicker *)v;
+        NSDateComponents *parts = [picker.calendar components:NSCalendarUnitYear|NSCalendarUnitMonth|NSCalendarUnitDay
+                                                     fromDate:picker.dateValue];
+        return (int32_t)(parts.year*10000 + parts.month*100 + parts.day);
+    }
     if (app.answers[@(handle)]) return [app.answers[@(handle)] intValue];
     if ([v isKindOfClass:MerList.class]) return (int32_t)[(MerList *)v selectedRow];
     if ([v isKindOfClass:NSTabView.class]) {
@@ -451,7 +496,15 @@ int32_t mer_value(int32_t handle) {
 }
 int32_t mer_set_value(int32_t handle,int32_t value) {
     NSView *v = app.controls[@(handle)];
-    if (!v || value < 0) return 0;
+    if (!v || value < 0 || app.answers[@(handle)]) return 0;
+    if ([v isKindOfClass:NSDatePicker.class]) {
+        NSDate *date = parseDate(value);
+        if (!date) return 0;
+        [(NSDatePicker *)v setDateValue:date];
+        return 1;
+    }
+    if ([app.panels[@(handle)] isKindOfClass:NSTextField.class] && value <= 1)
+        [app.panels[@(handle)] setHidden:!value];
     if ([v isKindOfClass:MerList.class]) {
         MerList *list = (MerList *)v;
         if (value >= list.numberOfRows) return 0;
@@ -742,5 +795,104 @@ int32_t mer_table(const char *headers,const char *rows,int32_t index) {
             [data addObject:cells];
         }
         return listView(titles,data,nil,index);
+    }
+}
+
+static int32_t dateControl(const char *title,int32_t value) {
+    @autoreleasepool {
+        NSDate *date = parseDate(value);
+        if (!app || !date) return 0;
+        NSDatePicker *picker = [NSDatePicker new];
+        picker.calendar = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
+        picker.datePickerStyle = title ? NSDatePickerStyleTextFieldAndStepper : NSDatePickerStyleClockAndCalendar;
+        picker.datePickerElements = NSDatePickerElementFlagYearMonthDay;
+        picker.minDate = parseDate(19000101);
+        picker.maxDate = parseDate(99991231);
+        picker.dateValue = date;
+        return bindControl(picker,title);
+    }
+}
+int32_t mer_date_picker(const char *title,int32_t date) { return title ? dateControl(title,date) : 0; }
+int32_t mer_calendar(int32_t date) { return dateControl(NULL,date); }
+
+int32_t mer_context_menu(const char *trigger,const char *items) {
+    @autoreleasepool {
+        NSArray *labels = options(items,0);
+        if (!labels) return 0;
+        int32_t key = mer_secondary(trigger);
+        if (!key) return 0;
+        NSButton *button = (NSButton *)app.controls[@(key)];
+        button.action = @selector(openMenu:);
+        NSMenu *menu = [NSMenu new];
+        for (NSString *label in labels) {
+            NSMenuItem *item = [menu addItemWithTitle:label action:@selector(choose:) keyEquivalent:@""];
+            item.target = app;
+            item.representedObject = @(key);
+            item.tag = menu.numberOfItems-1;
+        }
+        button.menu = menu;
+        app.answers[@(key)] = @(-1);
+        return key;
+    }
+}
+int32_t mer_popover(const char *trigger,const char *title,const char *message) {
+    @autoreleasepool {
+        if (!string(title) || !string(message)) return 0;
+        int32_t key = mer_secondary(trigger);
+        if (!key) return 0;
+        NSTextField *heading = [NSTextField labelWithString:string(title)];
+        heading.font = [NSFont boldSystemFontOfSize:14];
+        NSTextField *body = [NSTextField wrappingLabelWithString:string(message)];
+        body.preferredMaxLayoutWidth = 232;
+        NSStackView *stack = [NSStackView stackViewWithViews:@[heading,body]];
+        stack.orientation = NSUserInterfaceLayoutOrientationVertical;
+        stack.alignment = NSLayoutAttributeLeading;
+        stack.edgeInsets = NSEdgeInsetsMake(16,18,16,18);
+        stack.frame = (NSRect){NSZeroPoint,stack.fittingSize};
+        NSPopover *pop = [NSPopover new];
+        pop.behavior = NSPopoverBehaviorTransient;
+        pop.contentViewController = [NSViewController new];
+        pop.contentViewController.view = stack;
+        app.panels[@(key)] = pop;
+        return key;
+    }
+}
+int32_t mer_toolbar(const char *items) {
+    @autoreleasepool {
+        NSArray *labels = options(items,0);
+        if (!labels) return 0;
+        NSSegmentedControl *bar = [NSSegmentedControl segmentedControlWithLabels:labels
+            trackingMode:NSSegmentSwitchTrackingMomentary target:app action:@selector(activate:)];
+        bar.segmentStyle = NSSegmentStyleSeparated;
+        bar.segmentDistribution = NSSegmentDistributionFillEqually;
+        bar.controlSize = NSControlSizeLarge;
+        int32_t key = bindControl(bar,NULL);
+        if (key) app.answers[@(key)] = @(-1);
+        return key;
+    }
+}
+int32_t mer_accordion(const char *title,const char *message,int32_t expanded) {
+    @autoreleasepool {
+        if (!app || !string(title) || !string(message) || expanded<0 || expanded>1) return 0;
+        NSButton *button = [NSButton buttonWithTitle:string(title) target:app action:@selector(activate:)];
+        button.bezelStyle = NSBezelStyleDisclosure;
+        [button setButtonType:NSButtonTypePushOnPushOff];
+        button.state = expanded;
+        button.accessibilityLabel = string(title);
+        NSStackView *header = [NSStackView stackViewWithViews:@[button,[NSTextField labelWithString:string(title)]]];
+        NSTextField *body = [NSTextField wrappingLabelWithString:string(message)];
+        body.preferredMaxLayoutWidth = 370;
+        body.textColor = NSColor.secondaryLabelColor;
+        NSStackView *stack = [NSStackView stackViewWithViews:@[header,body]];
+        stack.orientation = NSUserInterfaceLayoutOrientationVertical;
+        stack.alignment = NSLayoutAttributeLeading;
+        body.hidden = !expanded;
+        int32_t key = add(stack);
+        if (!key) return 0;
+        button.tag = key;
+        app.controls[@(key)] = button;
+        app.panels[@(key)] = body;
+        [app.checks addIndex:key];
+        return key;
     }
 }

@@ -1,6 +1,6 @@
 # MerUI Desktop guide
 
-MerUI exposes 27 controls through the [C API](include/merui.h). The Blood, Rust, C++ and C# bindings call the same functions. All commands below start in `desktop/`.
+MerUI exposes 33 controls through the [C API](include/merui.h). The Blood, Rust, C++ and C# bindings call the same functions. All commands below start in `desktop/`.
 
 | Platform | Runtime | Build requirements |
 | --- | --- | --- |
@@ -166,3 +166,9 @@ One window per process at a time. Keep long operations outside the blocking UI l
 - Pair labels and text pages in `mer_tabs("Today|Week", "3 tasks|12 tasks", 0)` or `mer_sidebar` with the same arguments. Each label needs one page.
 - Create a read-only table with `mer_table("Name|Size", "Plan|4 KB\nNotes|8 KB", 0)`. Each row must match the header width. Pipes separate columns and line feeds separate rows. These delimiters are reserved.
 - Tabs, Sidebar and Table emit their handle when the selection changes. Read the zero-based index with `mer_value` or select silently with `mer_set_value`.
+
+### Dates, commands and disclosure
+
+- Pass a Gregorian date such as `20280229` to `mer_date_picker("Due", 20280229)` or `mer_calendar(20280229)`. Read and write dates with `mer_value` and `mer_set_value`. Years range from 1900 through 9999. Invalid dates fail without changing the selection.
+- Use `mer_context_menu("Document", "Open|Rename|Duplicate")` for a click or context click, or `mer_toolbar("New|Open|Save")` for visible commands. After an event, read the zero-based action index. The initial value is −1.
+- Open a transient information panel with `mer_popover("Info", "Sync", "All changes saved")`. Use `mer_accordion("Details", "Local copy", 0)` for inline disclosure. Set the last argument to 1 to start expanded. Each accordion represents one independently collapsible section.

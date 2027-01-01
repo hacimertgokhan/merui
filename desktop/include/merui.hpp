@@ -38,6 +38,12 @@ public:
     int tabs(const char *items, const char *pages, int32_t index) const { return mer_tabs(items, pages, index); }
     int sidebar(const char *items, const char *pages, int32_t index) const { return mer_sidebar(items, pages, index); }
     int table(const char *headers, const char *rows, int32_t index) const { return mer_table(headers, rows, index); }
+    int date_picker(const char *title, int32_t date) const { return mer_date_picker(title, date); }
+    int calendar(int32_t date) const { return mer_calendar(date); }
+    int context_menu(const char *trigger, const char *items) const { return mer_context_menu(trigger, items); }
+    int popover(const char *trigger, const char *title, const char *message) const { return mer_popover(trigger, title, message); }
+    int toolbar(const char *items) const { return mer_toolbar(items); }
+    int accordion(const char *title, const char *message, int32_t expanded) const { return mer_accordion(title, message, expanded); }
     int heading(const char* text) const { return mer_heading(text); }
     int label(const char* text) const { return mer_label(text); }
     int button(const char* text) const { return mer_button(text); }
