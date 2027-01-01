@@ -271,22 +271,29 @@ nav a,
   flex: none;
   color: var(--accent);
 }
-.navGlyph:not([data-category="Documentation"]) {
-  color: white;
-  border-radius: 5px;
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--glyph) 80%, white),
-    var(--glyph) 80%
-  );
-  box-shadow:
-    inset 0 0 0 1px #00000009,
-    0 1px 1px #0000000a;
+.navGlyph[data-category] {
+  --glyphBase: var(--glyph, #2777e4);
+  color: color-mix(in srgb, var(--glyphBase) 78%, #101829);
 }
-.navGlyph:not([data-category="Documentation"]) svg {
-  width: 15px;
-  height: 15px;
-  stroke-width: 2;
+[data-theme="dark"] .navGlyph[data-category] {
+  color: color-mix(in srgb, var(--glyphBase) 58%, #eef3ff);
+}
+.navGlyph svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.9;
+}
+[data-category="Dates"] {
+  --glyph: #db405c;
+}
+[data-category="Feedback"] {
+  --glyph: #9b48ca;
+}
+[data-category="Navigation"] {
+  --glyph: #2075e5;
+}
+[data-category="Data"] {
+  --glyph: #078774;
 }
 [data-category="Actions"] {
   --glyph: #2777e4;
@@ -309,18 +316,9 @@ nav a:hover,
   background: var(--hover);
 }
 nav a[aria-current] {
-  background: #106de1;
-  color: white;
-  font-weight: 550;
-}
-nav a[aria-current] .navGlyph {
-  background: none;
-  box-shadow: none;
-  color: white;
-}
-nav a[aria-current] .navGlyph svg {
-  width: 18px;
-  height: 18px;
+  background: var(--selected);
+  color: var(--accent);
+  font-weight: 600;
 }
 .languagePicker {
   display: flex;
@@ -1573,8 +1571,9 @@ dialog::backdrop {
   background: #086fe6;
   color: white;
 }
-.rail [aria-selected="true"] svg {
-  color: inherit;
+.rail [role="tab"][aria-selected="true"] {
+  background: var(--selected);
+  color: var(--accent);
 }
 .fileList {
   border-spacing: 0;
@@ -1654,5 +1653,299 @@ dialog::backdrop {
   }
   .mini .fileList :is(th, td) {
     padding: 1px 3px;
+  }
+}
+
+/* Date controls */
+.dateLine,
+.dateChip,
+.actionStrip,
+.fold,
+.monthView {
+  background: var(--raised);
+  border: 1px solid var(--rule);
+  box-shadow: var(--shadow);
+  border-radius: 12px;
+  font-size: 13px;
+  width: 100%;
+}
+.dateLine,
+.dateChip,
+.monthHead,
+.actionStrip,
+.fold summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dateLine {
+  justify-content: space-between;
+  padding: 11px 14px;
+  font-weight: 500;
+}
+.dateLine input {
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  padding: 5px 7px;
+  min-width: 0;
+  cursor: pointer;
+}
+.dateChip {
+  width: auto;
+  padding: 7px 10px;
+}
+.dateChip svg,
+.dayTile b {
+  color: #da3850;
+}
+.dayTile {
+  background: var(--raised);
+  border-radius: 13px;
+  width: 60px;
+  text-align: center;
+  font-size: 28px;
+  line-height: 1.1;
+  padding: 7px;
+  box-shadow: var(--shadow);
+}
+.dayTile b {
+  display: block;
+  font-size: 11px;
+  margin-bottom: 3px;
+}
+.monthView {
+  padding: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.monthHead {
+  padding: 0 3px 8px;
+}
+.monthHead strong {
+  margin-right: auto;
+  font-size: 15px;
+}
+.monthHead button {
+  width: 28px;
+  height: 28px;
+  justify-content: center;
+  color: var(--accent);
+  border-radius: 50%;
+}
+.monthHead button:disabled {
+  opacity: 0.3;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  justify-items: center;
+}
+.days b {
+  font-size: 11px;
+  color: var(--dim);
+  font-weight: 600;
+  padding: 4px;
+}
+.days button {
+  width: min(100%, 33px);
+  aspect-ratio: 1;
+  justify-content: center;
+  border-radius: 50%;
+}
+.days button:hover,
+.monthHead button:hover,
+.actionStrip button:hover,
+.fold summary:hover {
+  background: var(--hover);
+}
+.days button[aria-pressed="true"] {
+  color: white;
+  background: #076fe7;
+}
+
+/* Commands and disclosure */
+.anchorDemo {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  position: relative;
+  width: 100%;
+}
+#stage:has(.anchorDemo) {
+  align-items: flex-start;
+  min-height: 208px;
+}
+#stage:has([role="dialog"].flyout) {
+  min-height: 178px;
+}
+.flyout {
+  display: grid;
+  gap: 3px;
+  background: var(--glass);
+  backdrop-filter: blur(25px);
+  padding: 5px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  width: min(100%, 195px);
+  box-shadow:
+    0 8px 22px #12152724,
+    0 1px 4px #10142b14;
+  font-size: 13px;
+  outline: none;
+}
+#stage .flyout {
+  position: absolute;
+  top: calc(100% + 9px);
+  transform-origin: top center;
+}
+.flyout button {
+  padding: 7px 10px;
+  border-radius: 7px;
+}
+.flyout button:is(:hover, :focus) {
+  background: var(--selected);
+  color: var(--accent);
+  outline: none;
+}
+.flyout[role="dialog"] {
+  width: min(100%, 228px);
+  padding: 13px 15px;
+  gap: 5px;
+}
+.flyout span,
+.fold div {
+  color: var(--sub);
+  line-height: 1.45;
+}
+.actionStrip {
+  padding: 5px;
+  gap: 3px;
+}
+.actionStrip button {
+  justify-content: center;
+  flex: 1;
+  padding: 8px 0;
+  border-radius: 8px;
+  gap: 5px;
+}
+.actionStrip svg,
+.anchorDemo .quiet svg,
+.fold svg {
+  color: var(--accent);
+}
+.actionStrip button:active {
+  background: var(--selected);
+}
+.fold summary {
+  cursor: pointer;
+  padding: 12px;
+  border-radius: 11px;
+  font-weight: 600;
+  list-style: none;
+}
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+.fold[open] svg {
+  transform: rotate(90deg);
+}
+.fold div {
+  padding: 0 12px 14px 37px;
+}
+.mini .flyout,
+.mini .actionStrip,
+.mini .fold {
+  max-width: 199px;
+  font-size: 11px;
+}
+.mini .flyout button {
+  padding: 2px 6px;
+}
+.mini .flyout svg,
+.mini .actionStrip svg,
+.mini .fold svg {
+  width: 13px;
+  height: 13px;
+}
+.mini .actionStrip button {
+  flex-direction: column;
+  padding: 3px;
+}
+.mini .fold summary {
+  padding: 6px;
+}
+.mini .fold div {
+  padding: 0 8px 7px;
+}
+@media (max-width: 520px) {
+  #stage:has(.monthView, .dateLine, .actionStrip) {
+    padding: 12px;
+  }
+  .monthView {
+    padding: 8px;
+  }
+  .mini .flyout,
+  .mini .fold,
+  .mini .dateChip,
+  .mini .actionStrip {
+    font-size: 10px;
+  }
+  .mini .flyout[role="dialog"] {
+    padding: 7px;
+  }
+  .actionStrip button {
+    flex-direction: column;
+  }
+  .dateLine {
+    padding: 8px;
+  }
+}
+@keyframes sheetOpen {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.955);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open],
+  .review:not([hidden]) {
+    animation: sheetOpen 0.24s cubic-bezier(0.2, 0.88, 0.3, 1);
+  }
+  dialog[open]::backdrop,
+  #stage [role="tooltip"]:not([hidden]) {
+    animation: appear 0.16s ease-out;
+  }
+  #stage .flyout:not([hidden]),
+  #stage .fold[open] div {
+    animation: unfold 0.19s cubic-bezier(0.2, 0.87, 0.33, 1);
+  }
+  #stage .bubble:not([hidden]) {
+    animation: appear 0.18s ease-out;
+  }
+  .fold svg {
+    transition: transform 0.18s ease-out;
   }
 }

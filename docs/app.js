@@ -9,6 +9,15 @@ const $ = (id) => document.getElementById(id);
 const repo = "https://github.com/hacimertgokhan/merui";
 const root = repo + "/blob/main/desktop/";
 const icons = {
+  date_picker: "M3 6h18v14H3zM3 10h18M8 4v4m8-4v4m-8 7 3 2 5-5",
+  calendar: "M3 5h18v16H3zM3 10h18M8 3v4m8-4v4M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1",
+  context_menu: "M4 4h16v16H4zM8 8h8M8 12h8M8 16h4",
+  popover: "M3 4h18v13h-6l-3 4-3-4H3zM7 9h10m-10 4h6",
+  toolbar: "M2 6h20v12H2zM6 10v4m-2-2h4m3 0h2m3-2 3 2-3 2",
+  accordion: "M3 5h12m2-1 2 2 2-2M3 12h18M3 18h12m2-1 2 2 2-2",
+  newFile: "M12 5v14M5 12h14",
+  shareFile: "M12 15V3M7 8l5-5 5 5M5 11H3v10h18V11h-2",
+  previous: "M15 5l-7 7 7 7",
   modal: "M3 4h18v16H3zM3 9h18M14 16h4",
   toast: "M6 4h12M5 8h14M3 12h18v8H3zM7 16h10",
   tooltip: "M3 4h18v12h-6l-3 4-3-4H3zM7 10h10",
@@ -333,13 +342,62 @@ const variants = {
   ],
   detail: [
     ["Backup", "Last backup", "Today, 9:41 AM"],
-    ["Version", "App version", "0.4.0"],
+    ["Version", "App version", "0.5.0"],
     ["Plan", "Subscription", "Studio"],
   ],
 };
+
+function monthView(year, month, selected) {
+  const first = new Date(year, month, 1);
+  const count = new Date(year, month + 1, 0).getDate();
+  const title = first.toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  });
+  let cells = "<span></span>".repeat(first.getDay());
+  for (let d = 1; d <= count; d++) {
+    const date = year * 10000 + (month + 1) * 100 + d;
+    cells += `<button data-day="${date}" aria-label="${title}, day ${d}" aria-pressed="${date === selected}">${d}</button>`;
+  }
+  return `<div class="monthHead"><strong aria-live="polite">${title}</strong><button aria-label="Previous month" data-step="-1" ${year === 1900 && month === 0 ? "disabled" : ""}>${icon("previous")}</button><button aria-label="Next month" data-step="1" ${year === 9999 && month === 11 ? "disabled" : ""}>${icon("right")}</button></div><div class="days">${[..."SMTWTFS"].map((day) => "<b>" + day + "</b>").join("")}${cells}</div>`;
+}
 function controlMarkup(p, mini = false) {
   const [s, x, y] = p.args;
   switch (p.id) {
+    case "date_picker": {
+      const iso = String(x).replace(/(....)(..)(..)/, "$1-$2-$3");
+      return mini
+        ? `<span class="dateChip">${icon("calendar")} Jan 18, 2027</span>`
+        : `<label class="dateLine">${s}<input type="date" value="${iso}" min="1900-01-01" max="9999-12-31" required></label>`;
+    }
+    case "calendar":
+      return mini
+        ? '<div class="dayTile"><b>JAN</b>18</div>'
+        : `<div class="monthView">${monthView(Math.floor(s / 10000), (Math.floor(s / 100) % 100) - 1, s)}</div>`;
+    case "context_menu":
+    case "popover": {
+      const menu = p.id === "context_menu";
+      const content = menu
+        ? x
+            .split("|")
+            .map(
+              (label, i) =>
+                `<button role="menuitem" tabindex="-1">${icon(["up", "copy", "input"][i])}${label}</button>`,
+            )
+            .join("")
+        : `<strong>${x}</strong><span>${y}</span>`;
+      return `<div class="anchorDemo">${mini ? "" : `<button class="quiet" aria-controls="flyout" aria-expanded="false" aria-haspopup="${menu ? "menu" : "dialog"}">${icon(menu ? "start" : "tick")}${s}</button>`}<div class="flyout" role="${menu ? "menu" : "dialog"}" aria-label="${s}" ${mini ? "" : 'id="flyout" tabindex="-1" hidden'}>${content}</div></div>`;
+    }
+    case "toolbar":
+      return `<div role="toolbar" aria-label="Document" class="actionStrip">${s
+        .split("|")
+        .map(
+          (label, i) =>
+            `<button tabindex="${i ? -1 : 0}">${icon(["newFile", "copy", "shareFile"][i])}${label}</button>`,
+        )
+        .join("")}</div>`;
+    case "accordion":
+      return `<details class="fold" ${mini || y ? "open" : ""}><summary>${icon("right")}${s}</summary><div>${x}</div></details>`;
     case "modal":
       if (mini)
         return '<div class="sheetMini">Publish changes?<div><span>Cancel</span><span>Publish</span></div></div>';
@@ -519,7 +577,10 @@ function updateCode() {
     ? "Use this source in a copy of the linked example."
     : "Inside an open window. Switch to Full program for the event loop.";
 }
+let previewEvents;
 function preview() {
+  previewEvents?.abort();
+  previewEvents = new AbortController();
   const p = active;
   previewArgs = [...p.args];
   const a = previewArgs;
@@ -560,6 +621,133 @@ function preview() {
   }
   const field = stage.querySelector("input,select,button");
   switch (p.id) {
+    case "date_picker":
+      field.onchange = () => {
+        if (!field.validity.valid) {
+          change("Choose a valid date");
+          return;
+        }
+        a[1] = Number(field.value.replaceAll("-", ""));
+        change(field.value);
+      };
+      field.onchange();
+      break;
+    case "calendar": {
+      const month = stage.querySelector(".monthView");
+      let cursor = new Date(
+        Math.floor(a[0] / 10000),
+        (Math.floor(a[0] / 100) % 100) - 1,
+        1,
+      );
+      month.onclick = (e) => {
+        const button = e.target.closest("button");
+        if (!button) return;
+        if (button.dataset.step) {
+          cursor.setMonth(cursor.getMonth() + Number(button.dataset.step));
+          month.innerHTML = monthView(
+            cursor.getFullYear(),
+            cursor.getMonth(),
+            a[0],
+          );
+          month
+            .querySelector('[data-step="' + button.dataset.step + '"]')
+            .focus();
+        } else {
+          a[0] = Number(button.dataset.day);
+          month
+            .querySelectorAll("[data-day]")
+            .forEach((day) => day.setAttribute("aria-pressed", day === button));
+          change(String(a[0]));
+        }
+      };
+      change(String(a[0]));
+      break;
+    }
+    case "accordion": {
+      const fold = stage.querySelector("details");
+      fold.ontoggle = () => {
+        if (fold.isConnected) {
+          a[2] = Number(fold.open);
+          change(fold.open ? "Expanded" : "Collapsed");
+        }
+      };
+      change("Collapsed");
+      break;
+    }
+    case "popover":
+    case "context_menu":
+    case "toolbar": {
+      const panel = stage.querySelector(".flyout");
+      const commands = [
+        ...stage.querySelectorAll('[role="menuitem"],.actionStrip button'),
+      ];
+      function show(open, restore = true) {
+        panel.hidden = !open;
+        field.setAttribute("aria-expanded", open);
+        if (open) (commands[0] || panel).focus({ preventScroll: true });
+        else if (restore) field.focus({ preventScroll: true });
+      }
+      if (panel) {
+        field.onclick = () => show(panel.hidden);
+        if (p.id === "context_menu") {
+          field.oncontextmenu = (e) => {
+            e.preventDefault();
+            show(true);
+          };
+          field.onkeydown = (e) => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              show(true);
+            }
+          };
+        }
+        const outside = (e) => {
+          if (
+            !panel.hidden &&
+            !field.contains(e.target) &&
+            !panel.contains(e.target)
+          )
+            show(false, false);
+        };
+        for (const event of ["pointerdown", "focusin"])
+          document.addEventListener(event, outside, {
+            signal: previewEvents.signal,
+          });
+        panel.onkeydown = (e) => {
+          if (e.key === "Escape") show(false);
+        };
+      }
+      commands.forEach((button, i) => {
+        button.onclick = () => {
+          if (panel) show(false);
+          change(button.textContent + " · " + i);
+        };
+        button.onkeydown = (e) => {
+          const keys = panel
+            ? ["ArrowUp", "ArrowDown"]
+            : ["ArrowLeft", "ArrowRight"];
+          const n = commands.length;
+          const next =
+            e.key === "Home"
+              ? 0
+              : e.key === "End"
+                ? n - 1
+                : e.key === keys[0]
+                  ? (i + n - 1) % n
+                  : e.key === keys[1]
+                    ? (i + 1) % n
+                    : null;
+          if (next === null) return;
+          e.preventDefault();
+          if (!panel) {
+            button.tabIndex = -1;
+            commands[next].tabIndex = 0;
+          }
+          commands[next].focus();
+        };
+      });
+      break;
+    }
     case "modal": {
       const sheet = stage.querySelector("dialog");
       field.onclick = () => {
@@ -862,6 +1050,7 @@ function gettingStarted() {
   commands();
 }
 function render() {
+  previewEvents?.abort();
   active = pages.find((p) => p.id === location.hash.slice(1)) || pages[0];
   document.title = active.name + " · MerUI Desktop";
   $("crumb").innerHTML =
@@ -892,7 +1081,7 @@ function render() {
           icon("left") +
           pages[i - 1].name +
           "</a>"
-        : "<span>MerUI 0.4.0</span>") +
+        : "<span>MerUI 0.5.0</span>") +
       (i < pages.length - 1
         ? '<a href="#' +
           pages[i + 1].id +

@@ -1,6 +1,54 @@
 // Shared by the documentation and snippet checks. Argument order follows merui.h.
 const controls = [
   [
+    "date_picker",
+    "Date Picker",
+    "Dates",
+    "Choose a due date in a compact field.",
+    ["Due date", 20270118],
+    "Use an eight-digit Gregorian date in YYYYMMDD format. The native picker follows the system locale. Dates outside 1900–9999 and impossible days are rejected.",
+  ],
+  [
+    "calendar",
+    "Calendar",
+    "Dates",
+    "Browse months and select a day for the next review.",
+    [20270118],
+    "Use the arrows to browse months. Select a day to update the example. The value is a calendar date without a time or time zone.",
+  ],
+  [
+    "context_menu",
+    "Context Menu",
+    "Actions",
+    "Keep file commands close to the document they affect.",
+    ["Proposal.pdf", "Open|Duplicate|Rename"],
+    "Right-click the file or activate its button. Use the arrow keys to move between commands and Escape to dismiss. The last command index starts at −1.",
+  ],
+  [
+    "popover",
+    "Popover",
+    "Feedback",
+    "Show details next to a control without changing views.",
+    ["Sync status", "Up to date", "All files are saved to this device."],
+    "The trigger emits an event when the panel opens. Click outside or press Escape to dismiss the preview.",
+  ],
+  [
+    "toolbar",
+    "Toolbar",
+    "Actions",
+    "Keep frequently used commands visible in one row.",
+    ["New|Copy|Share"],
+    "Separate commands with pipes. Each click emits the toolbar handle. Read the last action index with value. It starts at −1 and is read-only.",
+  ],
+  [
+    "accordion",
+    "Accordion",
+    "Structure",
+    "Reveal supporting details without leaving the current view.",
+    ["File details", "PDF document · 2.4 MB · 12 pages", 0],
+    "Each section expands independently. Start collapsed with 0 or expanded with 1. Place multiple sections in a stack to build a group.",
+  ],
+  [
     "modal",
     "Modal",
     "Feedback",
@@ -299,6 +347,11 @@ function example(item, lang, full = false, args = item.args) {
     );
   }
   const action = [
+    "date_picker",
+    "calendar",
+    "context_menu",
+    "toolbar",
+    "accordion",
     "tabs",
     "sidebar",
     "modal",
