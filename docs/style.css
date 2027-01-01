@@ -2560,3 +2560,303 @@ dialog::backdrop {
     padding-inline: 8px;
   }
 }
+
+/* Identity and editable choices */
+.soloAvatar {
+  width: 56px;
+  font-size: 19px;
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--tone), white 12%),
+    color-mix(in srgb, var(--tone), black 36%)
+  );
+  box-shadow:
+    inset 0 0 0 1px #0001,
+    0 3px 7px #1111;
+}
+.tagBox,
+.comboDemo > div:first-of-type {
+  background: var(--raised);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 6px;
+  gap: 5px;
+}
+.tagBox {
+  flex-wrap: wrap;
+  cursor: text;
+}
+.tagBox:focus-within,
+.comboDemo > div:first-of-type:focus-within {
+  outline: 3px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.tagBox input[type="text"],
+.comboDemo input#comboText {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  padding: 4px 6px;
+  outline: none;
+  box-shadow: none;
+  font-size: 13px;
+}
+.tagBox input[type="text"] {
+  min-width: 68px;
+  width: 68px;
+}
+.token {
+  font-size: 12px;
+  gap: 5px;
+  color: var(--accent);
+  padding: 5px 8px;
+  background: var(--selected);
+  border-radius: 7px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.token:hover {
+  background: var(--hover);
+}
+.token svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.comboDemo {
+  width: 100%;
+  position: relative;
+  font-size: 13px;
+}
+.comboDemo label {
+  display: block;
+  font-weight: 550;
+  margin-bottom: 7px;
+}
+.comboDemo button {
+  padding: 4px;
+  border-radius: 6px;
+  color: white;
+  background: #076fe7;
+}
+.comboDemo button svg {
+  width: 15px;
+  height: 15px;
+}
+#stage:has(.comboDemo) {
+  align-items: flex-start;
+  min-height: 244px;
+}
+#choices {
+  position: absolute;
+  top: calc(100% + 6px);
+  width: 100%;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 4px;
+  background: var(--bg);
+  box-shadow: 0 6px 14px #1516231a;
+  max-height: 132px;
+  overflow: auto;
+}
+#choices [role="option"] {
+  padding: 6px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+#choices [role="option"]:hover {
+  background: var(--hover);
+}
+#choices [aria-selected="true"] {
+  background: var(--selected);
+  color: var(--accent);
+}
+.mini .tagBox {
+  width: auto;
+  justify-content: center;
+}
+.mini .token {
+  font-size: 10px;
+  padding: 4px;
+}
+.mini .dateChip svg {
+  color: var(--accent);
+}
+
+/* Window-local side panels */
+#stage:has(.panelTrigger) {
+  position: relative;
+  min-height: 256px;
+}
+.panelTrigger svg,
+.panelItem svg:first-child {
+  color: var(--accent);
+}
+.panelTrigger span {
+  background: #ce3345;
+  color: #fff;
+  border-radius: 10px;
+  min-width: 18px;
+  padding: 2px 4px;
+  font-size: 11px;
+}
+.panelShade {
+  position: absolute;
+  inset: 0;
+  background: #1112242b;
+  display: flex;
+  justify-content: flex-end;
+  z-index: 2;
+}
+.slidePanel {
+  width: min(85%, 270px);
+  padding: 13px;
+  background: var(--glass);
+  backdrop-filter: blur(28px);
+  border-left: 1px solid var(--rule);
+  box-shadow: -6px 0 18px #11122417;
+}
+.slidePanel > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 4px 14px;
+  font-size: 16px;
+}
+.slidePanel > div button {
+  color: var(--sub);
+  border-radius: 50%;
+  padding: 4px;
+  background: var(--hover);
+}
+.slidePanel > div button svg {
+  width: 14px;
+  height: 14px;
+}
+.panelItem {
+  width: 100%;
+  padding: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  border-radius: 9px;
+  gap: 9px;
+}
+.panelItem svg {
+  flex: none;
+}
+.panelItem svg:nth-of-type(2),
+.panelItem i {
+  margin-left: auto;
+  color: var(--dim);
+  width: 13px;
+}
+.panelItem i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #137df3;
+}
+.inbox .panelItem {
+  background: var(--raised);
+  margin-bottom: 8px;
+  box-shadow: var(--shadow);
+  padding: 13px 10px;
+}
+.slidePanel .panelItem:hover {
+  background: var(--selected);
+}
+.sortGrid th button {
+  font-weight: 600;
+  gap: 5px;
+}
+.sortGrid th[aria-sort]:not([aria-sort="none"]) button {
+  color: var(--accent);
+}
+.sortGrid th:not(:last-child) {
+  border-right: 1px solid var(--rule);
+}
+.sortGrid td {
+  border-top: 1px solid var(--rule);
+}
+.sortGrid tbody tr:has([aria-pressed="true"]) td {
+  border-color: transparent;
+}
+.mini .panelTrigger {
+  font-size: 11px;
+  padding: 6px 8px;
+}
+@media (max-width: 540px) {
+  .mini .token svg,
+  .mini .panelTrigger span {
+    display: none;
+  }
+  .mini .tagBox {
+    padding: 4px;
+    gap: 3px;
+  }
+  .mini .panelTrigger {
+    gap: 4px;
+    font-size: 10px;
+  }
+  .mini .sortGrid {
+    font-size: 9px;
+  }
+  #stage:has(.sortGrid, .tagBox) {
+    padding-inline: 10px;
+  }
+  .sortGrid th button {
+    gap: 2px;
+  }
+  .slidePanel {
+    padding: 11px;
+  }
+  .panelItem {
+    font-size: 12px;
+  }
+  .inbox .panelItem {
+    padding-inline: 7px;
+  }
+}
+@keyframes panelIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes tokenIn {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #stage .slidePanel {
+    animation: panelIn 0.25s cubic-bezier(0.19, 0.86, 0.3, 1);
+  }
+  #stage .panelShade {
+    animation: appear 0.19s ease-out;
+  }
+  #stage .token,
+  #stage .soloAvatar {
+    animation: tokenIn 0.18s ease-out;
+  }
+  #choices:not([hidden]),
+  #stage .panelItem {
+    animation: unfold 0.18s ease-out;
+  }
+  #stage .sortGrid tbody tr {
+    animation: appear 0.16s ease-out;
+    transition: background-color 0.14s ease;
+  }
+}

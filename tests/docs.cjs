@@ -10,7 +10,7 @@ const bindings = [
   "include/merui.hpp",
   "bindings/MerUI.cs",
 ];
-assert.equal(new Set(controls.map((item) => item.id)).size, 45);
+assert.equal(new Set(controls.map((item) => item.id)).size, 51);
 assert.equal(languages.length, 5);
 for (const [index, language] of languages.entries()) {
   const declarations = fs.readFileSync("desktop/" + bindings[index], "utf8");
@@ -33,7 +33,7 @@ for (const [index, language] of languages.entries()) {
     }
   }
 }
-console.log("45 controls and 5 language bindings checked.");
+console.log("51 controls and 5 language bindings checked.");
 const card = controls.find((item) => item.id === "card");
 for (const language of languages) {
   for (const style of [0, 1, 2]) {
@@ -96,5 +96,26 @@ for (const language of languages) {
       assert.match(program, /set_?value\(control, 1 - /i);
       assert.match(program, /== loading_?button/i);
     } else assert.match(program, /value\(control\)/i);
+  }
+}
+const grid = controls.find((item) => item.id === "data_grid");
+assert.equal(grid.args[1].split("\n").length, 4);
+for (const language of languages) {
+  for (const id of [
+    "tag_input",
+    "combobox",
+    "notification_center",
+    "drawer",
+    "data_grid",
+  ]) {
+    const item = controls.find((control) => control.id === id);
+    const text = example(item, language, true);
+    if (id === "tag_input" || id === "combobox")
+      assert.match(text, /read\(control/i);
+    else assert.match(text, /value\(control\)/i);
+    if (id === "combobox") {
+      const custom = example(item, language, true, [...item.args, "Custom"]);
+      assert.match(custom, /text\(control, .*Custom/i);
+    }
   }
 }

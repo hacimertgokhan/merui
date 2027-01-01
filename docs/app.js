@@ -9,6 +9,15 @@ const $ = (id) => document.getElementById(id);
 const repo = "https://github.com/hacimertgokhan/merui";
 const root = repo + "/blob/main/desktop/";
 const icons = {
+  avatar:
+    "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM15.5 9a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM5 19c2-6 12-6 14 0",
+  tag_input: "M3 3h9l9 9-9 9-9-9zM9 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z",
+  combobox: "M3 5h18v14H3zM6 9v6m3-3h3m3-1 2 2 2-2",
+  notification_center: "M5 10a7 7 0 1 1 14 0v4l2 3H3l2-3zM10 20q2 3 4 0",
+  drawer: "M3 4h18v16H3zM13 4v16m3-12h2m-2 4h2",
+  data_grid: "M3 4h18v16H3zM3 9h18M3 14h18M9 4v16m6-16v16",
+  favorite: "M12 3l3 6 6 1-4.5 4.5 1 6L12 18l-5.5 2.5 1-6L3 10l6-1z",
+  trash: "M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7",
   command_palette:
     "M9 9h6v6H9zM9 9H6a3 3 0 1 1 3-3zm6 0V6a3 3 0 1 1 3 3zm0 6h3a3 3 0 1 1-3 3zm-6 0v3a3 3 0 1 1-3-3z",
   breadcrumb: "M3 9h5v6H3zm8-1 4 4-4 4m6-8 4 4-4 4",
@@ -328,6 +337,12 @@ function overview() {
   };
 }
 const variants = {
+  avatar: [
+    ["Blue", "AL", 0],
+    ["Green", "AL", 1],
+    ["Orange", "AL", 2],
+    ["Red", "AL", 3],
+  ],
   card: [
     ["Surface", 0],
     ["Tinted", 1],
@@ -362,7 +377,7 @@ const variants = {
   ],
   detail: [
     ["Backup", "Last backup", "Today, 9:41 AM"],
-    ["Version", "App version", "0.7.0"],
+    ["Version", "App version", "0.8.0"],
     ["Plan", "Subscription", "Studio"],
   ],
 };
@@ -415,9 +430,56 @@ function pathList(items, index, mini) {
     return `<div class="branchMini"><span>${icon("folder")}Workspace</span><span>${icon("file")}Notes</span></div>`;
   return `<ul class="pathList">${branch("")}</ul>`;
 }
+
+function tagMarkup(tag) {
+  return `<button class="token" aria-label="Remove ${escapeHtml(tag)}">${escapeHtml(tag)}${icon("close")}</button>`;
+}
+function gridRows(rows, index) {
+  return rows
+    .map(
+      ({ cells, id }) =>
+        `<tr data-index="${id}">${cells.map((value, i) => (i ? `<td>${escapeHtml(value)}</td>` : `<td><button aria-pressed="${index === id}">${escapeHtml(value)}</button></td>`)).join("")}</tr>`,
+    )
+    .join("");
+}
+function gridData(rows) {
+  return rows.split("\n").map((row, id) => ({ id, cells: row.split("|") }));
+}
 function controlMarkup(p, mini = false) {
   const [s, x, y] = p.args;
   switch (p.id) {
+    case "avatar":
+      return `<span class="avatar soloAvatar tone-${x}">${s}</span>`;
+    case "tag_input":
+      return `<div class="tagBox">${x.split("|").map(tagMarkup).join("")}${mini ? "" : `<input type="text" aria-label="${s}" placeholder="${s}" maxlength="48">`}</div>`;
+    case "combobox":
+      if (mini)
+        return `<span class="dateChip">${x.split("|")[y]}${icon("select")}</span>`;
+      return `<div class="comboDemo"><label for="comboText">${s}</label><div><input id="comboText" role="combobox" aria-controls="choices" aria-expanded="false" aria-autocomplete="list" autocomplete="off" maxlength="48" value="${x.split("|")[y]}"><button aria-label="Show options" tabindex="-1">${icon("select")}</button></div><div id="choices" role="listbox" aria-label="${s}" hidden></div></div>`;
+    case "notification_center":
+    case "drawer": {
+      const inbox = p.id === "notification_center",
+        items = (inbox ? x : y).split("|"),
+        heading = inbox ? "Notifications" : x;
+      const symbols = inbox
+        ? ["tick", "tooltip", "reset"]
+        : ["time_picker", "profile", "favorite", "trash"];
+      const launch = `<button class="panelTrigger quiet">${icon(p.id)}${s}${inbox ? `<span>${items.length}</span>` : ""}</button>`;
+      if (mini) return launch;
+      return `${launch}<div class="panelShade" hidden><section role="dialog" aria-label="${heading}" class="slidePanel ${inbox ? "inbox" : ""}"><div><strong>${heading}</strong><button aria-label="Close panel">${icon("close")}</button></div>${items.map((item, i) => `<button class="panelItem">${icon(symbols[i])}${item}${inbox ? '<i aria-label="Unread"></i>' : icon("right")}</button>`).join("")}</section></div>`;
+    }
+    case "data_grid": {
+      const rows = gridData(x);
+      return `<table class="fileList sortGrid" aria-label="Projects"><thead><tr>${s
+        .split("|")
+        .map(
+          (h) =>
+            `<th aria-sort="none"><button>${h}${mini ? "" : '<span aria-hidden="true">↕</span>'}</button></th>`,
+        )
+        .join(
+          "",
+        )}</tr></thead><tbody>${gridRows(mini ? rows.slice(0, 3) : rows, y)}</tbody></table>`;
+    }
     case "command_palette": {
       const shortcut = /Mac|iPhone|iPad/.test(navigator.platform)
         ? "⌘ K"
@@ -730,6 +792,243 @@ function preview() {
   const field = stage.querySelector("input,select,button");
   const buttons = [...stage.querySelectorAll("button")];
   switch (p.id) {
+    case "tag_input": {
+      const box = stage.querySelector(".tagBox"),
+        input = box.querySelector("input");
+      let tags = a[1].split("|");
+      const sync = () => {
+        a[1] = tags.join("|");
+        change(tags.length + (tags.length === 1 ? " tag" : " tags"));
+      };
+      function remove(index) {
+        if (index < 0) return;
+        tags.splice(index, 1);
+        box.querySelectorAll(".token")[index].remove();
+        sync();
+        input.focus();
+      }
+      function commit() {
+        for (const part of input.value.split(/[,|]/)) {
+          const tag = part.trim();
+          if (!tag) continue;
+          tags.push(tag);
+          input.insertAdjacentHTML("beforebegin", tagMarkup(tag));
+        }
+        input.value = "";
+        sync();
+      }
+      box.onclick = (e) => {
+        const token = e.target.closest(".token");
+        if (token) remove([...box.querySelectorAll(".token")].indexOf(token));
+        else input.focus();
+      };
+      input.onkeydown = (e) => {
+        if (e.isComposing) return;
+        if (["Enter", ",", "|"].includes(e.key)) {
+          e.preventDefault();
+          commit();
+        }
+        if (e.key === "Backspace" && !input.value) remove(tags.length - 1);
+      };
+      input.onblur = () => {
+        if (input.isConnected && input.value) commit();
+      };
+      sync();
+      break;
+    }
+    case "combobox": {
+      const list = $("choices"),
+        options = a[1].split("|");
+      let matches = [],
+        cursor = -1;
+      const close = () => {
+        list.hidden = true;
+        field.setAttribute("aria-expanded", "false");
+        field.removeAttribute("aria-activedescendant");
+      };
+      function commit(text) {
+        field.value = text;
+        const index = options.indexOf(text);
+        a.length = 3;
+        if (index >= 0) a[2] = index;
+        else a.push(text);
+        close();
+        change(index < 0 ? "Custom value" : "Index " + index);
+      }
+      function mark(next) {
+        cursor = next;
+        [...list.children].forEach((row, i) =>
+          row.setAttribute("aria-selected", cursor === i),
+        );
+        const row = list.children[cursor];
+        if (row) {
+          field.setAttribute("aria-activedescendant", row.id);
+          row.scrollIntoView({ block: "nearest" });
+        } else field.removeAttribute("aria-activedescendant");
+      }
+      function show(query) {
+        matches = options.filter((text) =>
+          text.toLowerCase().includes(query.toLowerCase()),
+        );
+        list.replaceChildren();
+        if (!matches.length) {
+          close();
+          cursor = -1;
+          return;
+        }
+        matches.forEach((option, i) => {
+          const row = document.createElement("div");
+          row.id = "suggestion-" + i;
+          row.setAttribute("role", "option");
+          row.textContent = option;
+          row.onmousedown = (e) => e.preventDefault();
+          row.onclick = () => commit(option);
+          list.append(row);
+        });
+        list.hidden = false;
+        field.setAttribute("aria-expanded", "true");
+        mark(matches.indexOf(field.value));
+      }
+      buttons[0].onmousedown = (e) => e.preventDefault();
+      buttons[0].onclick = () => {
+        field.focus();
+        if (list.hidden) show("");
+        else close();
+      };
+      field.onclick = () => {
+        show("");
+        field.select();
+      };
+      field.oninput = () => show(field.value);
+      field.onblur = () => commit(field.value);
+      field.onkeydown = (e) => {
+        if (e.isComposing) return;
+        if (e.key === "Escape") {
+          e.preventDefault();
+          close();
+          field.value = a[3] ?? options[a[2]];
+        }
+        if (e.key === "Enter") {
+          e.preventDefault();
+          commit(!list.hidden && cursor >= 0 ? matches[cursor] : field.value);
+        }
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          if (list.hidden) show("");
+          const n = matches.length;
+          mark(
+            cursor < 0
+              ? e.key === "ArrowDown"
+                ? 0
+                : n - 1
+              : (cursor + n + (e.key === "ArrowDown" ? 1 : -1)) % n,
+          );
+        }
+      };
+      commit(field.value);
+      break;
+    }
+    case "notification_center":
+    case "drawer": {
+      const shade = stage.querySelector(".panelShade"),
+        [launch, dismiss, ...items] = buttons;
+      const badge = launch.querySelector("span");
+      function close() {
+        shade.hidden = true;
+        launch.inert = false;
+        launch.focus({ preventScroll: true });
+      }
+      launch.onclick = () => {
+        shade.hidden = false;
+        launch.inert = true;
+        dismiss.focus({ preventScroll: true });
+      };
+      dismiss.onclick = close;
+      shade.onclick = (e) => {
+        if (e.target === shade) close();
+      };
+      shade.onkeydown = (e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          close();
+        }
+        if (e.key === "Tab") {
+          if (e.shiftKey && e.target === dismiss) {
+            e.preventDefault();
+            items.at(-1).focus();
+          } else if (!e.shiftKey && e.target === items.at(-1)) {
+            e.preventDefault();
+            dismiss.focus();
+          }
+        }
+      };
+      items.forEach(
+        (button, i) =>
+          (button.onclick = () => {
+            if (badge) {
+              button.querySelector("i")?.remove();
+              const count = shade.querySelectorAll("i").length;
+              badge.textContent = count;
+              badge.hidden = !count;
+            }
+            close();
+            change(button.textContent + " · " + i);
+          }),
+      );
+      break;
+    }
+    case "data_grid": {
+      const body = stage.querySelector("tbody"),
+        headers = [...stage.querySelectorAll("th")],
+        rows = gridData(a[1]);
+      const select = (row, focus = false) => {
+        a[2] = Number(row.dataset.index);
+        for (const tr of body.rows)
+          tr.querySelector("button").setAttribute("aria-pressed", tr === row);
+        if (focus) row.querySelector("button").focus();
+        change(row.cells[0].textContent + " · " + a[2]);
+      };
+      body.onclick = (e) => {
+        const row = e.target.closest("tr");
+        if (row) select(row);
+      };
+      body.onkeydown = (e) => {
+        if (!["ArrowUp", "ArrowDown"].includes(e.key)) return;
+        e.preventDefault();
+        const i = e.target.closest("tr").sectionRowIndex;
+        select(
+          body.rows[
+            Math.min(
+              rows.length - 1,
+              Math.max(0, i + (e.key === "ArrowUp" ? -1 : 1)),
+            )
+          ],
+          true,
+        );
+      };
+      headers.forEach(
+        (th, i) =>
+          (th.querySelector("button").onclick = () => {
+            const asc = th.getAttribute("aria-sort") !== "ascending";
+            headers.forEach((h) => {
+              h.setAttribute("aria-sort", "none");
+              h.querySelector("span").textContent = "↕";
+            });
+            th.setAttribute("aria-sort", asc ? "ascending" : "descending");
+            th.querySelector("span").textContent = asc ? "↑" : "↓";
+            rows.sort(
+              (u, v) =>
+                (asc ? 1 : -1) *
+                  u.cells[i].localeCompare(v.cells[i], "en", {
+                    numeric: true,
+                  }) || u.id - v.id,
+            );
+            body.innerHTML = gridRows(rows, a[2]);
+          }),
+      );
+      select(body.rows[a[2]]);
+      break;
+    }
     case "command_palette": {
       const panel = stage.querySelector("dialog"),
         search = panel.querySelector("input"),
@@ -1450,7 +1749,7 @@ function render() {
           icon("left") +
           pages[i - 1].name +
           "</a>"
-        : "<span>MerUI 0.7.0</span>") +
+        : "<span>MerUI 0.8.0</span>") +
       (i < pages.length - 1
         ? '<a href="#' +
           pages[i + 1].id +

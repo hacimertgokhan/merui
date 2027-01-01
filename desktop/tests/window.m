@@ -79,6 +79,22 @@ int main(void) {
             [testWindow() endSheet:sheet returnCode:NSAlertFirstButtonReturn];
         });
         assert(mer_next()==modal && mer_value(modal)==1);
+        int tags = mer_tag_input("Add tag","Design|Desktop");
+        int grid = mer_data_grid("Project|Files","Studio|24\nAtlas|8\nOrbit|12",0);
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,150*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+            NSTokenField *input = (NSTokenField *)[testWindow().contentView viewWithTag:tags];
+            [input sendAction:input.action to:input.target];
+            NSTableView *table = (NSTableView *)[testWindow().contentView viewWithTag:grid];
+            table.sortDescriptors = @[table.tableColumns[1].sortDescriptorPrototype];
+            assert(mer_value(grid)==0 && table.selectedRow==2);
+            assert(mer_set_value(grid,2) && table.selectedRow==1);
+        });
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,350*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+            NSTableView *table = (NSTableView *)[testWindow().contentView viewWithTag:grid];
+            [table selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
+        });
+        assert(mer_next()==grid && mer_value(grid)==1);
+        puts("Unchanged tags stayed silent and grid selection followed its original row.");
         click(done);
         assert(mer_next() == done);
         puts("Button event passed.");

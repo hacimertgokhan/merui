@@ -42,6 +42,12 @@ static BOOL dark(NSView *view) {
 @implementation MerTabs
 @end
 
+@interface MerTags : NSTokenField
+@property(nonatomic,copy) NSArray *committed;
+@end
+@implementation MerTags
+@end
+
 @interface MerOverlay : NSObject
 @property(nonatomic,copy) NSString *heading;
 @property(nonatomic,copy) NSArray<NSString *> *items;
@@ -163,6 +169,12 @@ static NSDate *parseDate(NSInteger value) {
     }];
 }
 - (void)activate:(NSControl *)sender {
+    if ([sender isKindOfClass:MerTags.class]) {
+        MerTags *tags = (MerTags *)sender;
+        NSArray *current = tags.objectValue ?: @[];
+        if ([tags.committed isEqualToArray:current]) return;
+        tags.committed = current;
+    }
     if ([sender isKindOfClass:MerStepper.class])
         ((MerStepper *)sender).readout.integerValue = sender.integerValue;
     NSObject *panel = self.panels[@(sender.tag)];
@@ -370,6 +382,7 @@ int32_t mer_set_text(int32_t handle, const char *s) {
             NSArray *tokens = value.length ? [value componentsSeparatedByString:@"|"] : @[];
             if ([tokens containsObject:@""]) return 0;
             [(NSTokenField *)view setObjectValue:tokens];
+            [(MerTags *)view setCommitted:tokens];
         } else if ([view isKindOfClass:NSTextField.class]) [(NSTextField *)view setStringValue:value];
         else if ([view isKindOfClass:NSButton.class] && ![view isKindOfClass:NSPopUpButton.class]) [(NSButton *)view setTitle:value];
         else return 0;
@@ -1506,11 +1519,12 @@ int32_t mer_tag_input(const char *placeholder,const char *tags) {
         if (!app || !string(placeholder) || !value) return 0;
         NSArray *tokens = value.length ? [value componentsSeparatedByString:@"|"] : @[];
         if ([tokens containsObject:@""]) return 0;
-        NSTokenField *field = [NSTokenField new];
+        MerTags *field = [MerTags new];
         field.placeholderString = string(placeholder);
         field.accessibilityLabel = field.placeholderString;
         field.tokenizingCharacterSet = [NSCharacterSet characterSetWithCharactersInString:@",|\n"];
         field.objectValue = tokens;
+        field.committed = tokens;
         field.controlSize = NSControlSizeLarge;
         field.bezelStyle = NSTextFieldRoundedBezel;
         field.cell.sendsActionOnEndEditing = YES;

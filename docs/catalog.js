@@ -1,6 +1,58 @@
 // Shared by the documentation and snippet checks. Argument order follows merui.h.
 const controls = [
   [
+    "avatar",
+    "Avatar",
+    "Display",
+    "Represent a person with initials and a color.",
+    ["AL", 0],
+    "Use one or two initials and choose a tone. Blue (0), green (1), orange (2) and red (3) match the desktop palette. The avatar is a display element.",
+  ],
+  [
+    "tag_input",
+    "Tag Input",
+    "Text entry",
+    "Turn short labels into individually removable tags.",
+    ["Add tag", "Design|Desktop"],
+    "Type a tag and press Enter or comma. Use Backspace on an empty field to remove the last tag. Read the committed tags as a pipe-separated string. Pass an empty string to start with no tags.",
+  ],
+  [
+    "combobox",
+    "Combobox",
+    "Selection",
+    "Search a list or type a custom value.",
+    ["Language", "Blood|Rust|C|C++|C#|Swift", 0],
+    "Type to find suggestions. Use the arrow keys and Enter to select a match, or enter custom text. Read the current text with read. The value is the matching index or −1 for custom text.",
+  ],
+  [
+    "notification_center",
+    "Notification Center",
+    "Feedback",
+    "Review updates and keep track of unread notifications.",
+    ["Notifications", "Export complete|New comment|Backup finished"],
+    "Open an update to mark it as read. Reopen the panel to see the remaining unread indicators. The event reports the original item index. These notifications stay inside your app.",
+  ],
+  [
+    "drawer",
+    "Drawer",
+    "Navigation",
+    "Open a side panel with destinations for the current window.",
+    ["Browse library", "Library", "Recent|Shared|Favorites|Trash"],
+    "Choose a destination to close the panel and return its index. Escape or a click outside closes the preview without changing the selection.",
+  ],
+  [
+    "data_grid",
+    "Data Grid",
+    "Data",
+    "Sort a collection by column while keeping the same record selected.",
+    [
+      "Project|Owner|Files",
+      "Studio|Avery|24\nAtlas|Sam|8\nOrbit|Jules|12\nHarbor|Kai|36",
+      0,
+    ],
+    "Select a row or use the arrow keys. Click a header to switch between ascending and descending order. Selection uses the original row index. Separate columns with pipes and rows with line feeds. Cells are read-only.",
+  ],
+  [
     "command_palette",
     "Command Palette",
     "Actions",
@@ -449,6 +501,11 @@ function example(item, lang, full = false, args = item.args) {
     );
   }
   const action = [
+    "tag_input",
+    "combobox",
+    "notification_center",
+    "drawer",
+    "data_grid",
     "command_palette",
     "breadcrumb",
     "pagination",
@@ -500,7 +557,14 @@ function example(item, lang, full = false, args = item.args) {
         expr +
         end;
     } else if (
-      ["input", "password", "search", "file_picker"].includes(item.id)
+      [
+        "input",
+        "password",
+        "search",
+        "file_picker",
+        "tag_input",
+        "combobox",
+      ].includes(item.id)
     ) {
       handler = blood
         ? "let buffer: Vec<u8> = Vec.filled(256, 0)\nlet _length = merui.Desktop.read(control, mut buffer)"
@@ -523,6 +587,8 @@ function example(item, lang, full = false, args = item.args) {
         end;
     }
   }
+  if (item.id === "combobox" && args.length > 3)
+    code.push(consume(call("set_text", "control", literal(args[3]))));
   const loading = ["skeleton", "spinner"].includes(item.id);
   if (item.id === "file_picker") handler = handler.replaceAll("256", "4096");
   if (loading) {
