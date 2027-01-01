@@ -10,7 +10,7 @@ const bindings = [
   "include/merui.hpp",
   "bindings/MerUI.cs",
 ];
-assert.equal(new Set(controls.map((item) => item.id)).size, 15);
+assert.equal(new Set(controls.map((item) => item.id)).size, 21);
 assert.equal(languages.length, 5);
 for (const [index, language] of languages.entries()) {
   const declarations = fs.readFileSync("desktop/" + bindings[index], "utf8");
@@ -31,4 +31,20 @@ for (const [index, language] of languages.entries()) {
     }
   }
 }
-console.log("15 controls and 5 language bindings checked.");
+console.log("21 controls and 5 language bindings checked.");
+const card = controls.find((item) => item.id === "card");
+for (const language of languages) {
+  for (const style of [0, 1, 2]) {
+    const text = example(card, language, true, [
+      "Cloud storage",
+      "Used",
+      style,
+      0,
+    ]);
+    assert.match(text, /card\(.*Used.*?, [012]\)/i);
+    assert.match(
+      text,
+      /progress\(60\)[\s\S]*toggle\(.*?, 0\)[\s\S]*end_?card\(\)/i,
+    );
+  }
+}

@@ -1,6 +1,6 @@
 # MerUI Desktop guide
 
-MerUI exposes 15 controls through the [C API](include/merui.h). The Blood, Rust, C++ and C# bindings call the same functions. All commands below start in `desktop/`.
+MerUI exposes 21 controls through the [C API](include/merui.h). The Blood, Rust, C++ and C# bindings call the same functions. All commands below start in `desktop/`.
 
 | Platform | Runtime | Build requirements |
 | --- | --- | --- |
@@ -105,6 +105,11 @@ The table uses the C names without the `mer_` prefix. Labels, field contents and
 
 | Operation | Behavior |
 | --- | --- |
+| `card(title, subtitle, style)`, `end_card()` | Group subsequent controls. Use 0 for surface, 1 for tinted or 2 for outline. An empty subtitle hides the second line. |
+| `badge(text, tone)`, `banner(title, message, tone)` | Use 0 for info, 1 for success, 2 for warning or 3 for error. Include the status in the text. |
+| `profile(initials, name, detail)` | Pair one or two initials with a name and supporting text. |
+| `stat(title, amount, detail)` | Display a metric as preformatted text with a caption. |
+| `detail(title, content)` | Show a short label and value on a single line. |
 | `heading(text)`, `label(text)`, `section(text)`, `divider()` | Place a title, caption, section label or separator in the vertical layout. |
 | `button(title)`, `secondary(title)` | Emit their handle on activation. |
 | `input(hint)`, `password(hint)`, `search(hint)` | Single-line fields. Press Return to submit. Password masking is visual only. |
@@ -115,6 +120,24 @@ The table uses the C names without the `mer_` prefix. Labels, field contents and
 | `value(id)`, `set_value(id, value)` | Read or update numeric state. Invalid reads return −1. Programmatic writes do not emit user actions. |
 | `set_text(id, text)`, `enable(id, on)` | Update a label, field, checkbox or button title, or enable an interactive control. |
 | `read(id, buffer, capacity)` | Read text from an editable field. Returns UTF-8 byte count excluding NUL, or −1 on error. The buffer must have room for the terminator. |
+
+### Group controls in a card
+
+Inside an open window, call `mer_card` before adding the children. Call `mer_end_card` before adding another card. Opening a nested card returns zero and leaves the current group unchanged. The closing function returns one on success or zero if no card is open.
+
+```c
+if (mer_card("Design library", "Shared with 8 members", 0)) {
+    mer_profile("AL", "Avery Lee", "Workspace owner");
+    mer_divider();
+    mer_detail("Storage", "12 GB of 20 GB");
+    mer_progress(60);
+    mer_toggle("Sync automatically", 1);
+    mer_end_card();
+}
+mer_badge("Synced", 1);
+```
+
+The display controls are static. Keep the handles of interactive children to read events and update their state. [Explore all three card styles](https://hacimertgokhan.github.io/merui/#card) and switch languages to see the equivalent code.
 
 ### Event loop
 

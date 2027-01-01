@@ -1227,3 +1227,172 @@ dialog::backdrop {
     padding: 12%;
   }
 }
+
+/* Presentation components */
+[data-category="Display"] {
+  --glyph: #9853bf;
+}
+.surface,
+.notice,
+.profileLine,
+.pair {
+  width: 100%;
+  min-width: 0;
+}
+.surface,
+.notice {
+  background: var(--raised);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  padding: 17px;
+  display: grid;
+  gap: 5px;
+}
+.surface strong,
+.profileLine strong,
+.notice strong {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+  font-weight: 620;
+}
+.surface span,
+.profileLine span:not(.avatar),
+.notice span,
+.pair span {
+  color: var(--sub);
+  font-size: 13px;
+}
+.surface progress {
+  margin: 8px 0;
+  height: 6px;
+}
+.surface .row {
+  border-top: 1px solid var(--rule);
+  padding-top: 10px;
+  min-height: 34px;
+}
+.surface.design-1 {
+  background: color-mix(in srgb, #4284f7 11%, var(--bg));
+  border-color: #4284f745;
+}
+.surface.design-2 {
+  background: transparent;
+  border-color: var(--track);
+}
+.statTile strong {
+  font-size: 29px;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.profileLine,
+.pair {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pair {
+  justify-content: space-between;
+  font-size: 13px;
+}
+.profileLine div {
+  display: grid;
+}
+.avatar {
+  width: 43px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: linear-gradient(140deg, #8278e4, #394fab);
+  color: white;
+  font-weight: 620;
+  border-radius: 50%;
+}
+.tone-0 {
+  --tone: #267df4;
+}
+.tone-1 {
+  --tone: #16aa69;
+}
+.tone-2 {
+  --tone: #e58f11;
+}
+.tone-3 {
+  --tone: #e64243;
+}
+.pill,
+.notice {
+  border: 1px solid color-mix(in srgb, var(--tone) 34%, transparent);
+  background: color-mix(in srgb, var(--tone) 12%, var(--bg));
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 30px;
+}
+.pill::before {
+  content: "";
+  background: var(--tone);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.mini .surface,
+.mini .notice {
+  max-width: 210px;
+  padding: 10px 13px;
+  gap: 2px;
+  border-radius: 10px;
+}
+.mini :is(.surface, .notice, .profileLine) strong {
+  font-size: 13px;
+}
+.mini .statTile strong {
+  font-size: 21px;
+}
+.mini :is(.surface, .notice, .profileLine, .pair) span:not(.avatar) {
+  font-size: 11px;
+}
+.mini .profileLine {
+  width: auto;
+}
+.mini .pair {
+  max-width: 220px;
+  font-size: 12px;
+}
+@media (max-width: 560px) {
+  .gallery a:has(.surface, .profileLine, .pair, .notice, .pill) .mini {
+    height: 108px;
+  }
+  .mini .profileLine {
+    gap: 6px;
+  }
+  .mini .avatar {
+    width: 30px;
+  }
+  .mini .surface,
+  .mini .notice {
+    padding: 7px;
+  }
+  .mini .pair {
+    display: grid;
+    gap: 3px;
+  }
+  .bar:has(#extra .seg) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  #extra:has(.seg) {
+    grid-column: 1/-1;
+    grid-row: 2;
+    width: 100%;
+  }
+  #extra .seg button {
+    padding-inline: 3px;
+  }
+}

@@ -1,6 +1,54 @@
 // Shared by the documentation and snippet checks. Argument order follows merui.h.
 const controls = [
   [
+    "card",
+    "Card",
+    "Display",
+    "Group related controls in a single surface with a title and optional subtitle.",
+    ["Cloud storage", "12 GB of 20 GB used", 0],
+    "Choose Surface (0), Tinted (1) or Outline (2). Create children after opening the card, then call end_card before adding siblings. Cards cannot nest. Each child keeps its own handle.",
+  ],
+  [
+    "badge",
+    "Badge",
+    "Display",
+    "Show a compact status beside related content.",
+    ["Synced", 1],
+    "Choose Info (0), Success (1), Warning (2) or Error (3). Always use a descriptive label so color is not the only cue.",
+  ],
+  [
+    "profile",
+    "Profile",
+    "Display",
+    "Pair an initials avatar with a name and a supporting line.",
+    ["AL", "Avery Lee", "Workspace owner"],
+    "Supply one or two initials. Use the supporting line for a role, team or other short identifier.",
+  ],
+  [
+    "banner",
+    "Banner",
+    "Display",
+    "Explain a change or problem without interrupting the current task.",
+    ["Backup complete", "Your files are up to date.", 1],
+    "Use Info (0), Success (1), Warning (2) or Error (3). A banner stays in the layout and does not interrupt the event loop.",
+  ],
+  [
+    "stat",
+    "Stat card",
+    "Display",
+    "Highlight one measurement with a label and supporting context.",
+    ["Files updated", "1,248", "+12% this week"],
+    "Pass formatted strings. Your app controls the number format, units and comparison period.",
+  ],
+  [
+    "detail",
+    "Detail row",
+    "Display",
+    "Align a short label and its value on opposite sides of a row.",
+    ["Last backup", "Today, 9:41 AM"],
+    "Place related rows inside a card. The value is display text and does not emit events.",
+  ],
+  [
     "button",
     "Button",
     "Actions",
@@ -161,8 +209,25 @@ function example(item, lang, full = false, args = item.args) {
     return (blood || rust ? "c" : "") + quoted + (rust ? ".as_ptr()" : "");
   }
   const def = blood || rust ? "let" : cs ? "var" : cpp ? "auto" : "int";
-  const create = call(item.id, ...args.map(literal));
+  const create = call(item.id, ...args.slice(0, item.args.length).map(literal));
   const code = [def + " control = " + create + end];
+  if (item.id === "card") {
+    code.push(
+      def +
+        " " +
+        (blood || rust ? "_usage" : "usage") +
+        " = " +
+        call("progress", "60") +
+        end,
+      def +
+        " " +
+        (blood || rust ? "_sync" : "syncControl") +
+        " = " +
+        call("toggle", literal("Sync automatically"), String(args[3] ?? 1)) +
+        end,
+      (blood ? "let _closed = " : "") + call("end_card") + end,
+    );
+  }
   const action = [
     "button",
     "secondary",

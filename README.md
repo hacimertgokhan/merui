@@ -66,10 +66,11 @@ See the [platform guide](desktop/README.md) for Blood, Rust and .NET builds on W
 
 ## Components
 
-[Try all 15 components](https://hacimertgokhan.github.io/merui/) in your browser. Select a language, adjust a control and copy a snippet or a full program. The [setup guide](https://hacimertgokhan.github.io/merui/#start) provides build commands for your platform.
+[Try all 21 components](https://hacimertgokhan.github.io/merui/) in your browser. Select a language, adjust a control and copy a snippet or a full program. The [setup guide](https://hacimertgokhan.github.io/merui/#start) provides build commands for your platform.
 
 | Purpose | Controls |
 | --- | --- |
+| Layout and display | [Card](https://hacimertgokhan.github.io/merui/#card), badge, profile, banner, stat card, detail row |
 | Structure | Heading, label, section header, divider |
 | Text entry | Text field, password field, search field |
 | Actions | Primary button, secondary button |
@@ -77,6 +78,15 @@ See the [platform guide](desktop/README.md) for Blood, Rust and .NET builds on W
 | Numeric values | Slider, progress bar |
 
 Select the system appearance or choose a light or dark theme for each window. Widget creation order determines the vertical layout. Long forms scroll automatically.
+
+### Cards and status messages
+
+[Try the card builder](https://hacimertgokhan.github.io/merui/#card) to switch between surface, tinted and outline styles. A card can contain other controls. For example, place a profile, storage summary, progress bar and sync switch inside a single card. Each child keeps its own event handle.
+
+<p align="center">
+  <img src="desktop/cards-light.png" width="46%" alt="Workspace card, sync badge, file activity metric and renewal banner in light mode">
+  <img src="desktop/cards-dark.png" width="46%" alt="The same workspace components in dark mode">
+</p>
 
 ## A working window in Blood
 

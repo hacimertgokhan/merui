@@ -9,6 +9,12 @@ const $ = (id) => document.getElementById(id);
 const repo = "https://github.com/hacimertgokhan/merui";
 const root = repo + "/blob/main/desktop/";
 const icons = {
+  card: "M3 5h18v14H3zM3 10h18M7 14h5",
+  badge: "M7 7h10a5 5 0 010 10H7A5 5 0 017 7zm1 5h8",
+  profile: "M16 8a4 4 0 11-8 0 4 4 0 018 0zM4 21a8 7 0 0116 0",
+  banner: "M3 5h18v14H3zM8 9v3m0 3h.01M12 10h5m-5 4h3",
+  stat: "M4 20V10m5 10V4m5 16v-7m5 7V7",
+  detail: "M3 7h6m4 0h8M3 12h6m4 0h8M3 17h6m4 0h8",
   overview: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   start: "M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14",
   menu: "M3 5h18v14H3zM9 5v14",
@@ -245,8 +251,8 @@ function overview() {
  <div class="windowFoot"><button class="quiet" id="restore">Restore defaults</button><button id="review" class="blue">Review settings</button></div>
  <div class="review" hidden><span></span><button class="blue">Done</button></div></div></div>
  <div class="caption"><span>Interactive browser preview</span><a href="${root}examples/preferences/main.blood">Blood example ${icon("up")}</a></div>
- <div class="sectionTitle"><h2>Components <small>15</small></h2><a href="#start">Getting started ${icon("arrow")}</a></div>
- <div class="gallery">${items.map((p) => '<a href="#' + p.id + '"><div class="mini" aria-hidden="true" inert>' + controlMarkup(p) + "</div><b>" + p.name + icon("right") + "</b></a>").join("")}</div>
+ <div class="sectionTitle"><h2>Components <small>${items.length}</small></h2><a href="#start">Getting started ${icon("arrow")}</a></div>
+ <div class="gallery">${items.map((p) => '<a href="#' + p.id + '"><div class="mini" aria-hidden="true" inert>' + controlMarkup(p, true) + "</div><b>" + p.name + icon("right") + "</b></a>").join("")}</div>
  <p class="muted">Previews use browser controls. Native appearance and keyboard behavior follow the platform toolkit.</p>`;
   const demo = $("demo"),
     slider = demo.querySelector("[type=range]"),
@@ -286,9 +292,60 @@ function overview() {
     $("review").focus();
   };
 }
-function controlMarkup(p) {
+const variants = {
+  card: [
+    ["Surface", 0],
+    ["Tinted", 1],
+    ["Outline", 2],
+  ],
+  badge: [
+    ["Info", "In review", 0],
+    ["Success", "Synced", 1],
+    ["Warning", "Pending", 2],
+    ["Error", "Offline", 3],
+  ],
+  profile: [
+    ["Owner", "AL", "Avery Lee", "Workspace owner"],
+    ["Editor", "RM", "Robin Moore", "Design editor"],
+    ["Guest", "SK", "Sam Kim", "Guest contributor"],
+  ],
+  banner: [
+    ["Info", "Update available", "Restart to install the new version.", 0],
+    ["Success", "Backup complete", "Your files are up to date.", 1],
+    [
+      "Warning",
+      "Storage almost full",
+      "Free up space before your next backup.",
+      2,
+    ],
+    ["Error", "Sync paused", "Reconnect to continue syncing.", 3],
+  ],
+  stat: [
+    ["Files", "Files updated", "1,248", "+12% this week"],
+    ["Storage", "Storage used", "12 GB", "8 GB remaining"],
+    ["Activity", "Active members", "36", "4 joined this week"],
+  ],
+  detail: [
+    ["Backup", "Last backup", "Today, 9:41 AM"],
+    ["Version", "App version", "0.3.0"],
+    ["Plan", "Subscription", "Studio"],
+  ],
+};
+function controlMarkup(p, mini = false) {
   const [s, x, y] = p.args;
   switch (p.id) {
+    case "card":
+      return `<div class="surface design-${y}"><strong>${s}</strong><span>${x}</span><progress max="100" value="60" aria-label="Storage used"></progress>${mini ? "" : '<label class="row">Sync automatically' + switcher("Sync automatically", p.args[3] ?? 1) + "</label>"}</div>`;
+    case "badge":
+      return `<span class="pill tone-${x}">${s}</span>`;
+    case "profile":
+      return `<div class="profileLine"><span class="avatar">${s}</span><div><strong>${x}</strong><span>${y}</span></div></div>`;
+    case "banner":
+      return `<div class="notice tone-${y}"><strong>${s}</strong><span>${x}</span></div>`;
+    case "stat":
+      return `<div class="surface statTile"><span>${s}</span><strong>${x}</strong><span>${y}</span></div>`;
+    case "detail":
+      return `<div class="pair"><span>${s}</span><strong>${x}</strong></div>`;
     case "button":
     case "secondary":
       return (
@@ -430,6 +487,32 @@ function preview() {
   };
   status.textContent = "Ready";
   $("extra").innerHTML = "";
+  const presets = variants[p.id];
+  if (presets) {
+    const isCard = p.id === "card";
+    const index = ["badge", "banner"].includes(p.id) ? 1 : 0;
+    $("extra").innerHTML = segmented(
+      presets.map((v) => v[0]),
+      index,
+      p.name + " variant",
+    );
+    const paintVariant = (i) => {
+      if (isCard) a[2] = i;
+      else a.splice(0, a.length, ...presets[i].slice(1));
+      stage.innerHTML = controlMarkup({ ...p, args: a });
+      if (isCard) {
+        const toggle = stage.querySelector("input");
+        toggle.onchange = () => {
+          a[3] = Number(toggle.checked);
+          updateCode();
+        };
+      }
+      change(isCard ? "Style" : "Example");
+    };
+    segmentEvents($("extra").firstChild, paintVariant);
+    paintVariant(index);
+    return;
+  }
   const field = stage.querySelector("input,select,button");
   switch (p.id) {
     case "button":
@@ -677,7 +760,7 @@ function render() {
           icon("left") +
           pages[i - 1].name +
           "</a>"
-        : "<span>MerUI 0.2.0</span>") +
+        : "<span>MerUI 0.3.0</span>") +
       (i < pages.length - 1
         ? '<a href="#' +
           pages[i + 1].id +
