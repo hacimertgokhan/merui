@@ -1,97 +1,116 @@
-# MerUI
+<h1 align="center">MerUI</h1>
+<p align="center"><strong>Build desktop interfaces in Blood, Rust, C, C++ and C#.</strong></p>
 
-A native desktop UI kit for **Blood, Rust, C, C++ and C#**. The first preview brings MerUI's lavender, mint and deep navy palette to macOS with AppKit.
+<p align="center">
+  <a href="https://github.com/hacimertgokhan/merui/actions/workflows/desktop.yml"><img alt="macOS checks" src="https://github.com/hacimertgokhan/merui/actions/workflows/desktop.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/hacimertgokhan/merui/actions/workflows/portable.yml"><img alt="Windows and Linux checks" src="https://github.com/hacimertgokhan/merui/actions/workflows/portable.yml/badge.svg?branch=main"></a>
+</p>
 
-[Get started](desktop/) · [Blood example](desktop/examples/blood/main.blood) · [C API](desktop/include/merui.h) · [Language examples](desktop/examples/) · [Web components](#web-components)
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#components">Components</a> ·
+  <a href="desktop/README.md">Platform guide</a> ·
+  <a href="desktop/examples/">Examples</a> ·
+  <a href="desktop/include/merui.h">C API</a>
+</p>
 
-<img src="desktop/checklist.png" width="460" alt="MerUI native release checklist on macOS">
+<p align="center">
+  <img src="desktop/light.png" width="48%" alt="Light workspace preferences with a text size menu, zoom slider and switches">
+  <img src="desktop/dark.png" width="48%" alt="The same preferences window in dark mode">
+</p>
 
-## Run the Blood example
+MerUI is a desktop UI kit for small utilities, settings windows and interactive tools. It uses AppKit on macOS and Qt 6 Widgets on Windows and Linux. All five language bindings share a C interface for creating controls, reading values and responding to user actions.
 
-On Apple Silicon with macOS 15+, Xcode Command Line Tools and Blood 0.0.30 installed, run the following from this checkout.
+The screenshots show the macOS controls in light and dark mode. Try the [workspace preferences example](desktop/examples/preferences/main.blood) to switch themes, review the selected settings and restore defaults.
+
+## Quick start
+
+Clone the repository and enter the desktop project.
 
 ```sh
-make -C desktop blood
-./desktop/build/blood-demo
+git clone https://github.com/hacimertgokhan/merui.git
+cd merui/desktop
 ```
 
-The desktop runtime is independent of the existing web application. See the [desktop guide](desktop/README.md) for compiler requirements, control lifetimes and supported platforms.
+### macOS
 
-## Web components
+On Apple Silicon with macOS 15+, Xcode Command Line Tools and [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30), build the preferences and checklist examples.
 
-Vue 3 ve Nuxt 3 için tasarlanmış, token tabanlı modern UI bileşen kütüphanesi.
-
-## Özellikler
-
-- **Token Tabanlı Tasarım**: Tüm renkler, yazı tipleri ve boşluklar CSS değişkeni olarak merkezi yönetilir
-- **Nuxt 3 Uyumlu**: Otomatik bileşen yükleme ve SSR desteği
-- **Modern UI Bileşenleri**: BaseButton, FeatureCard, AppHeader, CodeEditorPreview ve daha fazlası
-- **Kapsamlı Dokümantasyon**: Canlı önizleme, props tabloları ve kaynak kod ile interaktif docs sayfası
-- **Responsive Tasarım**: Mobil öncelikli ve tüm ekran boyutlarında tutarlı
-
-## Kurulum
-
-```bash
-# Projeyi klonla
-git clone https://github.com/hacimertgokhan/merui
-cd merui
-
-# Bağımlılıkları yükle
-pnpm install
-
-# Geliştirme sunucusu
-pnpm dev
+```sh
+make blood
+./build/preferences
 ```
 
-## Kullanım
+### Linux
 
-### Bileşenler
+With CMake 3.21+, a C++17 compiler and Qt 6 Widgets installed, build and run the C++ example. On Ubuntu, install the prerequisites with `sudo apt install build-essential cmake qt6-base-dev`.
 
-```vue
-<BaseButton variant="primary">Başla</BaseButton>
-<FeatureCard title="Başlık" description="Açıklama" />
-<AppHeader />
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+./build/cpp-demo
 ```
 
-### Token Sistemi
+### Windows
 
-Tüm değerler `design/variables.css` dosyasında tanımlı:
+Use a Visual Studio x64 developer shell with CMake and Qt 6 for MSVC. Set `CMAKE_PREFIX_PATH` to the Qt kit directory and put its `bin` directory on `PATH`.
 
-```css
---color-primary: #9D91D6;
---color-mint: #7EC8B8;
---font-plex-serif: 'Poppins', sans-serif;
+```powershell
+cmake -S . -B build -A x64
+cmake --build build --config Release
+.\build\Release\cpp-demo.exe
 ```
 
-## Proje Yapısı
+See the [platform guide](desktop/README.md) for Blood, Rust and .NET builds on Windows and Linux.
 
+## Components
+
+| Purpose | Controls |
+| --- | --- |
+| Structure | Heading, label, section header, divider |
+| Text entry | Text field, password field, search field |
+| Actions | Primary button, secondary button |
+| Selection | Checkbox, toggle switch, dropdown, segmented control |
+| Numeric values | Slider, progress bar |
+
+Select the system appearance or choose a light or dark theme for each window. Widget creation order determines the vertical layout. Long forms scroll automatically.
+
+## A working window in Blood
+
+```blood
+namespace hello
+
+pub fn main() -> u8 {
+    provide { merui.Desktop } {
+        if merui.Desktop.open(c"Preferences") == 0 { return 1 }
+        defer merui.Desktop.close()
+        let _title = merui.Desktop.heading(c"Appearance")
+        let mode = merui.Desktop.segments(c"System|Light|Dark", 0)
+        let done = merui.Desktop.button(c"Done")
+        loop {
+            let event = merui.Desktop.next()
+            if event == 0 || event == done { break }
+            if event == mode {
+                let _changed = merui.Desktop.theme(merui.Desktop.value(mode))
+            }
+        }
+        0
+    }
+}
 ```
-├── components/     # Vue bileşenleri
-├── pages/          # Sayfalar (index, components)
-├── design/         # CSS token ve değişkenler
-├── assets/         # Stil dosyaları
-└── public/         # Statik dosyalar (logo vb.)
-```
 
-## Geliştirme
+## Language examples
 
-```bash
-# Geliştirme sunucusu
-pnpm dev
+| Language | Example | Integration |
+| --- | --- | --- |
+| Blood | [Preferences](desktop/examples/preferences/main.blood) and [release checklist](desktop/examples/blood/main.blood) | [Desktop service](desktop/blood/merui.blood) |
+| Rust | [Reading progress](desktop/examples/rust/main.rs) | [FFI declarations](desktop/bindings/merui.rs) |
+| C | [Session controls](desktop/examples/c/main.c) | [Public header](desktop/include/merui.h) |
+| C++ | [Notifications](desktop/examples/cpp/main.cpp) | [Window wrapper](desktop/include/merui.hpp) |
+| C# | [Editor preferences](desktop/examples/csharp/Program.cs) | [.NET bindings](desktop/bindings/MerUI.cs) |
 
-# Production build
-pnpm build
+## Project status
 
-# Önizleme
-pnpm preview
-```
+This preview supports one window at a time on the main thread. It uses a vertical layout, with platform-specific rendering and keyboard behavior. The Windows Blood toolchain is experimental. The [web archive](legacy/web/) preserves the earlier Vue and Nuxt project separately.
 
-## Teknolojiler
-
-- **Vue 3** - Composition API
-- **Nuxt 3** - SSR ve otomatik yükleme
-- **CSS Variables** - Token sistemi
-
-## Lisans
-
-MIT License - © 2025 Hacı Mert Gökhan
+[Contribute](CONTRIBUTING.md) · [Report an issue](https://github.com/hacimertgokhan/merui/issues/new) · [View builds](https://github.com/hacimertgokhan/merui/actions)

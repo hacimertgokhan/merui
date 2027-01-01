@@ -1,0 +1,4 @@
+legacy/web/** linguist-vendored
+*.blood text eol=lf
+*.sh text eol=lf
+*.png binary

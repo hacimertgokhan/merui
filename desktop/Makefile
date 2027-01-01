@@ -43,3 +43,8 @@ test: all
 gui-test: $(NATIVE)
 	clang $(CFLAGS) -fobjc-arc tests/window.m $(LINK) -o build/window-test
 	build/window-test
+
+.PHONY: previews
+previews: $(NATIVE)
+	clang $(CFLAGS) -fobjc-arc tests/preview.m $(LINK) -o build/preview
+	build/preview

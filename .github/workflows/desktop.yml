@@ -1,4 +1,4 @@
-name: Desktop
+name: macOS
 on:
   push:
     paths: ["desktop/**", ".github/workflows/desktop.yml"]

@@ -1,69 +1,137 @@
-# MerUI Desktop
+# MerUI Desktop guide
 
-Native desktop controls for Blood, Rust, C, C++ and C#. The first backend uses AppKit on Apple Silicon running macOS 15 or later. The examples share the same window, widgets and event loop through [one C interface](include/merui.h).
+MerUI exposes 15 controls through the [C API](include/merui.h). The Blood, Rust, C++ and C# bindings call the same functions. All commands below start in `desktop/`.
 
-<img src="checklist.png" width="460" alt="Release checklist with two selected options, a progress bar and an enabled Prepare build button">
+| Platform | Runtime | Build requirements |
+| --- | --- | --- |
+| macOS 15+ on Apple Silicon | AppKit | Xcode Command Line Tools, Make |
+| Windows x64 | Qt 6 Widgets | Visual Studio 2022 Build Tools, CMake 3.21+, MSVC x64 Qt kit |
+| Linux x86-64 | Qt 6 Widgets | C++17 compiler, CMake 3.21+, Qt 6.2+ development packages |
 
-## Start with Blood
+Choose the toolchain for the example you want to run. Blood examples use [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30). Rust uses edition 2024 and C# uses .NET 10. Blood on Windows also needs LLVM with Clang and LLD.
 
-Install Xcode Command Line Tools and [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30). From the repository root, run the following commands.
+## macOS
 
 ```sh
-cd desktop
 make blood
+./build/preferences
 ./build/blood-demo
 ```
 
-Select both checks to enable the button. The example updates local state only. Close the window to exit.
+Close each window to return to the shell. The Makefile links the static archive into the Blood, C, C++ and Rust examples. It copies the dynamic library into the .NET output directory.
 
-The [library](blood/) and [checklist](examples/blood/) are separate workspace packages. Use `make blood/lib/libmerui.a` to build the native archive. Add the library directory to your Blood workspace and declare `Dep { name: "merui", allow_ffi: true }` in your application package. The archive must stay under the library's `lib/` directory.
+| Language | Build | Run |
+| --- | --- | --- |
+| C | `make build/c-demo` | `./build/c-demo` |
+| C++ | `make build/cpp-demo` | `./build/cpp-demo` |
+| Rust | `make build/rust-demo` | `./build/rust-demo` |
+| C# | `make csharp` | `dotnet build/csharp/Demo.dll` |
 
-```blood
-namespace hello
+## Linux
 
-pub fn main() -> u8 {
-    provide { merui.Desktop } {
-        if merui.Desktop.open(c"Hello") == 0 { return 1 }
-        defer merui.Desktop.close()
-        let _title = merui.Desktop.heading(c"Welcome to MerUI")
-        let done = merui.Desktop.button(c"Done")
-        loop {
-            let id = merui.Desktop.next()
-            if id == 0 || id == done { break }
-        }
-        0
-    }
-}
+The following builds the shared library and both C and C++ examples on Ubuntu. Use a desktop session to open the windows.
+
+```sh
+sudo apt install build-essential cmake qt6-base-dev
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+export LD_LIBRARY_PATH="$PWD/build${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+./build/cpp-demo
 ```
 
-## Other languages
+Use the same shell for the following optional examples.
 
-Run these commands from `desktop/`. Each example can be built independently.
+```sh
+# Blood
+mkdir -p blood/lib
+cp build/libmerui.so blood/lib/
+blood build preferences.main -o build/preferences
+./build/preferences
 
-| Interface | Build | Run |
-| --- | --- | --- |
-| [C11](examples/c/main.c) | `make build/c-demo` | `./build/c-demo` |
-| [C++17](examples/cpp/main.cpp) | `make build/cpp-demo` | `./build/cpp-demo` |
-| [Rust 2024](examples/rust/main.rs) | `make build/rust-demo` | `./build/rust-demo` |
-| [C# / .NET 10](examples/csharp/Program.cs) | `make csharp` | `dotnet build/csharp/Demo.dll` |
+# Rust
+rustc --edition 2024 examples/rust/main.rs -L native=build -l dylib=merui -o build/rust-demo
+./build/rust-demo
 
-The C++ wrapper owns the window. Rust exposes raw FFI declarations. C# loads the dynamic library from the demo output folder. Blood, C, C++ and Rust link the static archive.
+# C#
+dotnet build examples/csharp/Demo.csproj -o build/csharp
+dotnet build/csharp/Demo.dll
+```
 
-## Control contract
+## Windows
 
-Call the API on the main thread. Strings are UTF-8, NUL-terminated and copied immediately. The runtime owns controls until close. Creating a widget returns a positive handle or zero on failure.
+Open an x64 developer PowerShell. Adjust the first line for your Qt installation. Use the MSVC build of Qt.
+
+```powershell
+$env:CMAKE_PREFIX_PATH = "C:\Qt\6.8.3\msvc2022_64"
+$env:PATH = "$env:CMAKE_PREFIX_PATH\bin;$PWD\build\Release;$env:PATH"
+cmake -S . -B build -A x64
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+.\build\Release\cpp-demo.exe
+```
+
+Run the language-specific commands from the same shell.
+
+```powershell
+# Blood
+New-Item -ItemType Directory -Force blood/lib
+Copy-Item build/Release/merui.lib blood/lib/
+blood build preferences.main -o build/Release/preferences.exe
+.\build\Release\preferences.exe
+
+# Rust
+rustc --edition 2024 examples/rust/main.rs -L native=build/Release -l dylib=merui -o build/rust-demo.exe
+.\build\rust-demo.exe
+
+# C#
+dotnet build examples/csharp/Demo.csproj -o build/csharp
+dotnet build/csharp/Demo.dll
+```
+
+For distribution, include the MerUI shared library, Qt runtime and matching platform plugin. The development commands above rely on your local Qt installation.
+
+## Add MerUI to a Blood workspace
+
+Build the native library for the host platform first. The [Blood package](blood/package.blood) expects the static archive on macOS, shared object on Linux or import library on Windows under `blood/lib/`. Keep the corresponding DLL or shared object available at runtime.
+
+1. Include the `blood/` package directory as a workspace member alongside the application. See [workspace.blood](workspace.blood).
+2. Add `Dep { name: "merui", allow_ffi: true }` to the application's dependencies. See [the preferences manifest](examples/preferences/package.blood).
+3. In the entry point, use `provide { merui.Desktop }` and pair a successful `open` with `defer merui.Desktop.close()`. See [the full example](examples/preferences/main.blood).
+
+## Control reference
+
+The table uses the C names without the `mer_` prefix. Labels, field contents and choice lists are UTF-8. Creating a control returns a positive integer handle. A zero handle means creation failed.
 
 | Operation | Behavior |
 | --- | --- |
-| `heading`, `label`, `divider` | Add vertically stacked text or a separator. |
-| `button`, `check` | Return a control ID. Read checkbox state with `checked`. |
-| `progress`, `set_progress` | Accept integer percentages from 0 through 100. |
-| `set_text`, `enable` | Update text or toggle an action's availability. |
-| `next` | Show the window and block until an action returns its ID or the window closes with zero. |
-| `close` | Release all controls. IDs from earlier windows are invalid. |
+| `heading(text)`, `label(text)`, `section(text)`, `divider()` | Place a title, caption, section label or separator in the vertical layout. |
+| `button(title)`, `secondary(title)` | Emit their handle on activation. |
+| `input(hint)`, `password(hint)`, `search(hint)` | Single-line fields. Press Return to submit. Password masking is visual only. |
+| `check(title, on)`, `toggle(title, on)` | Read the current state with `checked(id)`. |
+| `slider(title, percent)`, `progress(percent)` | Accept integers from 0 through 100. Only the slider is interactive. |
+| `select(title, items, index)`, `segments(items, index)` | Use a string such as `Small|Medium|Large`. Each item must be nonempty. Indices start at zero. |
+| `theme(mode)` | Choose system (0), light (1) or dark (2). |
+| `value(id)`, `set_value(id, value)` | Read or update numeric state. Invalid reads return −1. Programmatic writes do not emit user actions. |
+| `set_text(id, text)`, `enable(id, on)` | Update a label, field, checkbox or button title, or enable an interactive control. |
+| `read(id, buffer, capacity)` | Read text from an editable field. Returns UTF-8 byte count excluding NUL, or −1 on error. The buffer must have room for the terminator. |
 
-The preview supports one window and a fixed-width vertical layout. Long-running work blocks event handling. Linux and Windows backends, text editing and multi-window layouts are outside this preview.
+### Event loop
 
-## Checks
+Run the UI on the main thread. Call `next()` to show the window and wait for the next action. A positive return value identifies the sender. Zero means the window closed. Call `close()` to release resources before opening another window. A handle from the previous window cannot be reused.
 
-`make test` builds every binding and checks ABI version 1 without opening a window. `make gui-test` needs a logged-in macOS desktop and exercises clicks, disabled controls, invalid updates, close events and stale IDs. Use `MERUI_SNAPSHOT=1 make gui-test` to refresh the screenshot from the test window.
+A small C example can read a field safely with a fixed buffer.
+
+```c
+char text[256];
+int32_t n = mer_read(field, text, sizeof text);
+if (n >= 0 && (size_t)n < sizeof text) {
+    mer_set_text(summary, text);
+}
+```
+
+Blood passes a mutable byte slice to `read`. In C#, `Desktop.Read(id, buffer)` derives the capacity from the byte array.
+
+### Current scope
+
+One window per process at a time. Keep long operations outside the blocking UI loop. Text entry, focus and theme details follow the host toolkit. The examples hold state in memory. Windows and Linux tests use Qt's offscreen platform. A visible desktop is still useful for judging high-DPI scaling, keyboard navigation and window manager behavior.
