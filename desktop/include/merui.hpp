@@ -56,6 +56,12 @@ public:
     int file_picker(const char *trigger) const { return mer_file_picker(trigger); }
     int skeleton(int32_t lines, int32_t active) const { return mer_skeleton(lines, active); }
     int spinner(const char *title, int32_t active) const { return mer_spinner(title, active); }
+    int avatar(const char *initials, int32_t tone) const { return mer_avatar(initials, tone); }
+    int tag_input(const char *placeholder, const char *tags) const { return mer_tag_input(placeholder, tags); }
+    int combobox(const char *title, const char *items, int32_t index) const { return mer_combobox(title, items, index); }
+    int notification_center(const char *trigger, const char *items) const { return mer_notification_center(trigger, items); }
+    int drawer(const char *trigger, const char *title, const char *items) const { return mer_drawer(trigger, title, items); }
+    int data_grid(const char *headers, const char *rows, int32_t index) const { return mer_data_grid(headers, rows, index); }
     int heading(const char* text) const { return mer_heading(text); }
     int label(const char* text) const { return mer_label(text); }
     int button(const char* text) const { return mer_button(text); }

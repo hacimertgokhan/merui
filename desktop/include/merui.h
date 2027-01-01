@@ -57,6 +57,15 @@ int32_t mer_pagination(int32_t pages, int32_t page);
 int32_t mer_file_picker(const char *trigger);
 int32_t mer_skeleton(int32_t lines, int32_t active);
 int32_t mer_spinner(const char *title, int32_t active);
+/* Avatar tones are 0..3. Separate tags, choices and columns with |.
+   Use mer_read for committed tags and combobox text. Panel actions and
+   grid selections use original zero-based indices, including after sorting. */
+int32_t mer_avatar(const char *initials, int32_t tone);
+int32_t mer_tag_input(const char *placeholder, const char *tags);
+int32_t mer_combobox(const char *title, const char *items, int32_t index);
+int32_t mer_notification_center(const char *trigger, const char *items);
+int32_t mer_drawer(const char *trigger, const char *title, const char *items);
+int32_t mer_data_grid(const char *headers, const char *rows, int32_t index);
 int32_t mer_heading(const char *text);
 int32_t mer_label(const char *text);
 int32_t mer_button(const char *title);

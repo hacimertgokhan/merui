@@ -38,6 +38,12 @@ public static class Desktop
     [DllImport(Lib, EntryPoint = "mer_file_picker")] public static extern int FilePicker([MarshalAs(UnmanagedType.LPUTF8Str)] string trigger);
     [DllImport(Lib, EntryPoint = "mer_skeleton")] public static extern int Skeleton(int lines, int active);
     [DllImport(Lib, EntryPoint = "mer_spinner")] public static extern int Spinner([MarshalAs(UnmanagedType.LPUTF8Str)] string title, int active);
+    [DllImport(Lib, EntryPoint = "mer_avatar")] public static extern int Avatar([MarshalAs(UnmanagedType.LPUTF8Str)] string initials, int tone);
+    [DllImport(Lib, EntryPoint = "mer_tag_input")] public static extern int TagInput([MarshalAs(UnmanagedType.LPUTF8Str)] string placeholder, [MarshalAs(UnmanagedType.LPUTF8Str)] string tags);
+    [DllImport(Lib, EntryPoint = "mer_combobox")] public static extern int Combobox([MarshalAs(UnmanagedType.LPUTF8Str)] string title, [MarshalAs(UnmanagedType.LPUTF8Str)] string items, int index);
+    [DllImport(Lib, EntryPoint = "mer_notification_center")] public static extern int NotificationCenter([MarshalAs(UnmanagedType.LPUTF8Str)] string trigger, [MarshalAs(UnmanagedType.LPUTF8Str)] string items);
+    [DllImport(Lib, EntryPoint = "mer_drawer")] public static extern int Drawer([MarshalAs(UnmanagedType.LPUTF8Str)] string trigger, [MarshalAs(UnmanagedType.LPUTF8Str)] string title, [MarshalAs(UnmanagedType.LPUTF8Str)] string items);
+    [DllImport(Lib, EntryPoint = "mer_data_grid")] public static extern int DataGrid([MarshalAs(UnmanagedType.LPUTF8Str)] string headers, [MarshalAs(UnmanagedType.LPUTF8Str)] string rows, int index);
     [DllImport(Lib, EntryPoint = "mer_heading")] public static extern int Heading([MarshalAs(UnmanagedType.LPUTF8Str)] string text);
     [DllImport(Lib, EntryPoint = "mer_label")] public static extern int Label([MarshalAs(UnmanagedType.LPUTF8Str)] string text);
     [DllImport(Lib, EntryPoint = "mer_button")] public static extern int Button([MarshalAs(UnmanagedType.LPUTF8Str)] string text);

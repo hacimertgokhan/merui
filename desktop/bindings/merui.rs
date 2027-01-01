@@ -34,6 +34,12 @@ unsafe extern "C" {
     pub fn mer_file_picker(trigger: *const c_char) -> i32;
     pub fn mer_skeleton(lines: i32, active: i32) -> i32;
     pub fn mer_spinner(title: *const c_char, active: i32) -> i32;
+    pub fn mer_avatar(initials: *const c_char, tone: i32) -> i32;
+    pub fn mer_tag_input(placeholder: *const c_char, tags: *const c_char) -> i32;
+    pub fn mer_combobox(title: *const c_char, items: *const c_char, index: i32) -> i32;
+    pub fn mer_notification_center(trigger: *const c_char, items: *const c_char) -> i32;
+    pub fn mer_drawer(trigger: *const c_char, title: *const c_char, items: *const c_char) -> i32;
+    pub fn mer_data_grid(headers: *const c_char, rows: *const c_char, index: i32) -> i32;
     pub fn mer_heading(text: *const c_char) -> i32;
     pub fn mer_label(text: *const c_char) -> i32;
     pub fn mer_button(text: *const c_char) -> i32;

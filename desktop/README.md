@@ -1,6 +1,6 @@
 # MerUI Desktop guide
 
-MerUI exposes 45 controls through the [C API](include/merui.h). The Blood, Rust, C++ and C# bindings call the same functions. All commands below start in `desktop/`.
+MerUI exposes 51 controls through the [C API](include/merui.h). The Blood, Rust, C++ and C# bindings call the same functions. All commands below start in `desktop/`.
 
 | Platform | Runtime | Build requirements |
 | --- | --- | --- |
@@ -192,3 +192,11 @@ All six controls emit their handle. Use `mer_value` to read the current value an
 - `mer_breadcrumb("Library|Design|Icons", 2)` selects a zero-based path segment. `mer_pagination(12, 1)` starts on page 1 of 12. Both support silent changes with `mer_set_value`.
 - `mer_file_picker("Choose file")` returns a button handle. On selection, query `mer_read(handle, NULL, 0)` for the UTF-8 path length and allocate one extra byte for the terminator. Canceling keeps the previous selection and emits no event. MerUI does not read the file contents.
 - Show a placeholder with `mer_skeleton(3, 1)` or `mer_spinner("Syncing", 1)`. A skeleton accepts 1 through 12 lines. Call `mer_set_value(handle, 0)` to stop and hide either indicator or pass 1 to restart it. Keep the GUI event loop responsive while work runs.
+
+### People, input and data
+
+- `mer_avatar("AL", 0)` displays initials. Tones 0 through 3 select blue, green, orange and red.
+- `mer_tag_input("Add tag", "Design|Desktop")` starts with two tags. Pass an empty string to start blank. Use `mer_read` for the pipe-separated list and `mer_set_text` to replace it.
+- `mer_combobox("Language", "Blood|Rust|C", 0)` supports completion and custom text. Read the text with `mer_read`. The value is the matching index or −1 for a custom entry.
+- `mer_notification_center("Inbox", "Export ready|New comment")` marks a notification as read when selected. `mer_drawer("Browse", "Library", "Recent|Shared")` opens a side panel. Both emit a handle when you select an item. Read the zero-based index with `mer_value`. Closing without choosing leaves the last result unchanged.
+- `mer_data_grid("Name|Size", "Draft|2\nNotes|12", 0)` uses the same row format as Table. Sort the read-only grid by column header. Selection uses the original row index even after sorting.

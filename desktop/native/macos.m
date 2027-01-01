@@ -42,8 +42,18 @@ static BOOL dark(NSView *view) {
 @implementation MerTabs
 @end
 
+@interface MerOverlay : NSObject
+@property(nonatomic,copy) NSString *heading;
+@property(nonatomic,copy) NSArray<NSString *> *items;
+@property(nonatomic,strong) NSMutableIndexSet *readItems;
+@property(nonatomic,strong) NSButton *shade;
+@property(nonatomic,weak) NSButton *trigger;
+- (void)present:(NSButton *)sender;
+@end
+
 @interface MerList : NSTableView <NSTableViewDataSource,NSTableViewDelegate>
 @property(nonatomic,copy) NSArray *rows;
+@property(nonatomic,copy) NSArray<NSNumber *> *order;
 @property(nonatomic,copy) NSArray *pages;
 @property(nonatomic,strong) NSTextField *detail;
 @property(nonatomic) BOOL silent;
@@ -117,6 +127,7 @@ static NSDate *parseDate(NSInteger value) {
 @property(nonatomic) int32_t event;
 @property(nonatomic) BOOL closed;
 @property(nonatomic) BOOL waiting;
+@property(nonatomic) BOOL hasOverlay;
 @end
 
 @implementation MerWindow
@@ -355,7 +366,11 @@ int32_t mer_set_text(int32_t handle, const char *s) {
         NSString *value = string(s);
         NSView *view = app.controls[@(handle)];
         if (!value) return 0;
-        if ([view isKindOfClass:NSTextField.class]) [(NSTextField *)view setStringValue:value];
+        if ([view isKindOfClass:NSTokenField.class]) {
+            NSArray *tokens = value.length ? [value componentsSeparatedByString:@"|"] : @[];
+            if ([tokens containsObject:@""]) return 0;
+            [(NSTokenField *)view setObjectValue:tokens];
+        } else if ([view isKindOfClass:NSTextField.class]) [(NSTextField *)view setStringValue:value];
         else if ([view isKindOfClass:NSButton.class] && ![view isKindOfClass:NSPopUpButton.class]) [(NSButton *)view setTitle:value];
         else return 0;
         return 1;
@@ -390,6 +405,7 @@ int32_t mer_next(void) {
         if (!app || app.closed) return 0;
         [app.window.contentView layoutSubtreeIfNeeded];
         CGFloat height = ceil(app.stack.fittingSize.height) + 50;
+        if (app.hasOverlay) height = MAX(height,310);
         CGFloat limit = MAX(200, NSScreen.mainScreen.visibleFrame.size.height - 100);
         [app.scroll.documentView setFrameSize:NSMakeSize(500,height)];
         [app.window setContentSize:NSMakeSize(500, MIN(height,limit))];
@@ -577,7 +593,16 @@ int32_t mer_value(int32_t handle) {
         return (int32_t)(parts.year*10000 + parts.month*100 + parts.day);
     }
     if (app.answers[@(handle)]) return [app.answers[@(handle)] intValue];
-    if ([v isKindOfClass:MerList.class]) return (int32_t)[(MerList *)v selectedRow];
+    if ([v isKindOfClass:NSComboBox.class]) {
+        NSComboBox *box = (NSComboBox *)v;
+        NSInteger index = [box indexOfItemWithObjectValue:box.stringValue];
+        return index==NSNotFound ? -1 : (int32_t)index;
+    }
+    if ([v isKindOfClass:MerList.class]) {
+        MerList *list = (MerList *)v;
+        if (list.order && list.selectedRow>=0) return list.order[list.selectedRow].intValue;
+        return (int32_t)list.selectedRow;
+    }
     if ([v isKindOfClass:NSTabView.class]) {
         NSTabView *tabs = (NSTabView *)v;
         return (int32_t)[tabs indexOfTabViewItem:tabs.selectedTabViewItem];
@@ -648,9 +673,17 @@ int32_t mer_set_value(int32_t handle,int32_t value) {
     }
     if ([app.panels[@(handle)] isKindOfClass:NSTextField.class] && value <= 1)
         [app.panels[@(handle)] setHidden:!value];
+    if ([v isKindOfClass:NSComboBox.class]) {
+        NSComboBox *box = (NSComboBox *)v;
+        if (value>=box.numberOfItems) return 0;
+        [box selectItemAtIndex:value];
+        box.stringValue = [box itemObjectValueAtIndex:value];
+        return 1;
+    }
     if ([v isKindOfClass:MerList.class]) {
         MerList *list = (MerList *)v;
         if (value >= list.numberOfRows) return 0;
+        if (list.order) value = (int32_t)[list.order indexOfObject:@(value)];
         list.silent = YES;
         [list selectRowIndexes:[NSIndexSet indexSetWithIndex:value] byExtendingSelection:NO];
         [list scrollRowToVisible:value];
@@ -679,6 +712,8 @@ int32_t mer_read(int32_t handle,char *buffer,size_t capacity) {
     @autoreleasepool {
         NSTextField *input = (NSTextField *)app.controls[@(handle)];
         NSString *text = app.files[@(handle)];
+        if ([input isKindOfClass:NSTokenField.class])
+            text = [[(NSTokenField *)input objectValue] componentsJoinedByString:@"|"];
         if (!text && [input isKindOfClass:NSTextField.class] && input.editable) text = input.stringValue;
         if (!text) return -1;
         const char *bytes = text.UTF8String;
@@ -869,7 +904,25 @@ int32_t mer_tabs(const char *items,const char *pages,int32_t index) {
 @implementation MerList
 - (NSInteger)numberOfRowsInTableView:(NSTableView *)table { return self.rows.count; }
 - (NSView *)tableView:(NSTableView *)table viewForTableColumn:(NSTableColumn *)column row:(NSInteger)row {
+    if (self.order) row = self.order[row].integerValue;
     return [NSTextField labelWithString:self.rows[row][[(NSString *)column.identifier integerValue]]];
+}
+- (void)tableView:(NSTableView *)table sortDescriptorsDidChange:(NSArray *)old {
+    NSSortDescriptor *sort = table.sortDescriptors.firstObject;
+    if (!self.order || !sort) return;
+    NSInteger column = sort.key.integerValue;
+    int32_t selected = mer_value((int32_t)self.tag);
+    self.silent = YES;
+    self.order = [self.order sortedArrayUsingComparator:^NSComparisonResult(NSNumber *a,NSNumber *b) {
+        NSString *left = self.rows[a.integerValue][column];
+        NSString *right = self.rows[b.integerValue][column];
+        NSComparisonResult order = [left localizedStandardCompare:right];
+        if (order==NSOrderedSame) return [a compare:b];
+        return sort.ascending ? order : (NSComparisonResult)-order;
+    }];
+    [table reloadData];
+    mer_set_value((int32_t)self.tag,selected);
+    self.silent = NO;
 }
 - (void)tableViewSelectionDidChange:(NSNotification *)notification {
     if (self.selectedRow < 0) return;
@@ -1429,4 +1482,156 @@ int32_t mer_spinner(const char *title,int32_t active) {
         [view showLoading:active];
         return key;
     }
+}
+
+int32_t mer_avatar(const char *initials,int32_t tone) {
+    @autoreleasepool {
+        if (!app || !string(initials).length || !toneColor(tone)) return 0;
+        MerRow *circle = [MerRow new];
+        circle.radius = 26;
+        circle.tint = toneColor(tone);
+        [circle.widthAnchor constraintEqualToConstant:52].active = YES;
+        [circle.heightAnchor constraintEqualToConstant:52].active = YES;
+        NSTextField *text = [NSTextField labelWithString:string(initials)];
+        text.font = [NSFont systemFontOfSize:17 weight:NSFontWeightSemibold];
+        text.alignment = NSTextAlignmentCenter;
+        text.frame = NSMakeRect(3,15,46,22);
+        [circle addSubview:text];
+        return add([NSStackView stackViewWithViews:@[circle,[NSView new]]]);
+    }
+}
+int32_t mer_tag_input(const char *placeholder,const char *tags) {
+    @autoreleasepool {
+        NSString *value = string(tags);
+        if (!app || !string(placeholder) || !value) return 0;
+        NSArray *tokens = value.length ? [value componentsSeparatedByString:@"|"] : @[];
+        if ([tokens containsObject:@""]) return 0;
+        NSTokenField *field = [NSTokenField new];
+        field.placeholderString = string(placeholder);
+        field.accessibilityLabel = field.placeholderString;
+        field.tokenizingCharacterSet = [NSCharacterSet characterSetWithCharactersInString:@",|\n"];
+        field.objectValue = tokens;
+        field.controlSize = NSControlSizeLarge;
+        field.bezelStyle = NSTextFieldRoundedBezel;
+        field.cell.sendsActionOnEndEditing = YES;
+        return bindControl(field,NULL);
+    }
+}
+int32_t mer_combobox(const char *title,const char *items,int32_t index) {
+    @autoreleasepool {
+        NSArray *list = options(items,index);
+        if (!list || !title) return 0;
+        NSComboBox *box = [NSComboBox new];
+        [box addItemsWithObjectValues:list];
+        box.completes = YES;
+        box.editable = YES;
+        [box.widthAnchor constraintEqualToConstant:196].active = YES;
+        int32_t key = bindControl(box,title);
+        mer_set_value(key,index);
+        return key;
+    }
+}
+int32_t mer_data_grid(const char *headers,const char *rows,int32_t index) {
+    @autoreleasepool {
+        int32_t key = mer_table(headers,rows,index);
+        if (!key) return 0;
+        MerList *grid = (MerList *)app.controls[@(key)];
+        NSMutableArray *order = [NSMutableArray array];
+        for (NSInteger i=0;i<grid.numberOfRows;i++) [order addObject:@(i)];
+        grid.order = order;
+        for (NSTableColumn *col in grid.tableColumns)
+            col.sortDescriptorPrototype = [NSSortDescriptor sortDescriptorWithKey:col.identifier ascending:YES];
+        grid.gridStyleMask = NSTableViewSolidVerticalGridLineMask;
+        return key;
+    }
+}
+
+@implementation MerOverlay
+- (void)closePanel:(id)sender {
+    [self.shade removeFromSuperview];
+    self.shade = nil;
+    [app.window makeFirstResponder:self.trigger];
+}
+- (void)chooseItem:(NSButton *)sender {
+    [self.readItems addIndex:sender.tag];
+    app.answers[@(self.trigger.tag)] = @(sender.tag);
+    [self closePanel:nil];
+    app.event = (int32_t)self.trigger.tag;
+    [app wake];
+}
+- (void)present:(NSButton *)sender {
+    NSView *root = sender.window.contentView;
+    if (self.shade || !root) return;
+    self.trigger = sender;
+    self.shade = [NSButton buttonWithTitle:@"" target:self action:@selector(closePanel:)];
+    self.shade.bordered = NO;
+    self.shade.frame = root.bounds;
+    self.shade.wantsLayer = YES;
+    self.shade.layer.backgroundColor = [NSColor colorWithWhite:0 alpha:.24].CGColor;
+    [root addSubview:self.shade];
+    CGFloat height = root.bounds.size.height;
+    NSVisualEffectView *panel = [[NSVisualEffectView alloc] initWithFrame:NSMakeRect(root.bounds.size.width,0,310,height)];
+    panel.material = NSVisualEffectMaterialSidebar;
+    panel.state = NSVisualEffectStateActive;
+    [self.shade addSubview:panel];
+    NSTextField *heading = [NSTextField labelWithString:self.heading];
+    heading.font = [NSFont boldSystemFontOfSize:17];
+    heading.frame = NSMakeRect(18,height-41,230,25);
+    [panel addSubview:heading];
+    NSButton *close = [NSButton buttonWithTitle:@"Close" target:self action:@selector(closePanel:)];
+    close.keyEquivalent = @"\e";
+    close.frame = NSMakeRect(238,height-45,62,32);
+    [panel addSubview:close];
+    NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(10,8,290,height-62)];
+    scroll.hasVerticalScroller = YES;
+    scroll.drawsBackground = NO;
+    CGFloat size = MAX(scroll.bounds.size.height,42*self.items.count);
+    NSView *content = [[NSView alloc] initWithFrame:NSMakeRect(0,0,270,size)];
+    for (NSUInteger i=0;i<self.items.count;i++) {
+        NSString *prefix = self.readItems && ![self.readItems containsIndex:i] ? @"●  " : @"";
+        NSButton *item = [NSButton buttonWithTitle:[prefix stringByAppendingString:self.items[i]]
+                                            target:self action:@selector(chooseItem:)];
+        item.tag = i;
+        item.alignment = NSTextAlignmentLeft;
+        item.controlSize = NSControlSizeLarge;
+        item.cell.lineBreakMode = NSLineBreakByTruncatingTail;
+        item.frame = NSMakeRect(4,size-42*(i+1),264,38);
+        [content addSubview:item];
+    }
+    scroll.documentView = content;
+    [scroll.contentView scrollToPoint:NSMakePoint(0,size-scroll.bounds.size.height)];
+    [panel addSubview:scroll];
+    [root.window makeFirstResponder:close];
+    NSPoint end = NSMakePoint(root.bounds.size.width-310,0);
+    if (NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion) [panel setFrameOrigin:end];
+    else [NSAnimationContext runAnimationGroup:^(NSAnimationContext *ctx){
+        ctx.duration = .22;
+        [panel.animator setFrameOrigin:end];
+    } completionHandler:nil];
+}
+@end
+static int32_t overlay(const char *trigger,const char *title,const char *items,BOOL notifications) {
+    @autoreleasepool {
+        NSArray *labels = options(items,0);
+        if (!labels || !string(title)) return 0;
+        int32_t key = mer_secondary(trigger);
+        if (!key) return 0;
+        MerOverlay *panel = [MerOverlay new];
+        panel.heading = string(title);
+        panel.items = labels;
+        if (notifications) panel.readItems = [NSMutableIndexSet indexSet];
+        app.hasOverlay = YES;
+        app.panels[@(key)] = panel;
+        app.answers[@(key)] = @(-1);
+        NSButton *button = (NSButton *)app.controls[@(key)];
+        button.target = panel;
+        button.action = @selector(present:);
+        return key;
+    }
+}
+int32_t mer_notification_center(const char *trigger,const char *items) {
+    return overlay(trigger,"Notifications",items,YES);
+}
+int32_t mer_drawer(const char *trigger,const char *title,const char *items) {
+    return overlay(trigger,title,items,NO);
 }
