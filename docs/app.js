@@ -59,22 +59,13 @@ const escapeHtml = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
-const groups = [...new Set(pages.map((p) => p.group))];
 function link(p) {
-  return '<a href="#' + p.id + '">' + icon(p.id) + p.name + "</a>";
+  return `<a href="#${p.id}"><span class="navGlyph" data-category="${p.group}">${icon(p.id)}</span>${p.name}</a>`;
 }
-$("navigation").innerHTML = groups
-  .map(
-    (g) =>
-      "<h2>" +
-      g +
-      "</h2>" +
-      pages
-        .filter((p) => p.group === g)
-        .map(link)
-        .join(""),
-  )
-  .join("");
+$("navigation").innerHTML =
+  pages.slice(0, 2).map(link).join("") +
+  `<h2>Components <span>${items.length}</span></h2>` +
+  items.map(link).join("");
 function pref(k, fallback) {
   try {
     return localStorage.getItem("merui." + k) || fallback;
@@ -92,6 +83,14 @@ let lang = langs.includes(pref("lang")) ? pref("lang") : "Blood",
   active,
   currentCode,
   previewArgs;
+const sideLang = $("sideLang");
+for (const language of langs) sideLang.add(new Option(language, language));
+sideLang.value = lang;
+sideLang.onchange = () => {
+  lang = sideLang.value;
+  save("lang", lang);
+  document.querySelectorAll(".langs button")[langs.indexOf(lang)]?.click();
+};
 const system = matchMedia("(prefers-color-scheme: dark)");
 function paint() {
   const dark = pref("appearance", system.matches ? "dark" : "light") === "dark";
@@ -113,11 +112,19 @@ function drawer(show) {
   document.body.classList.toggle("open", show);
   $("menu").setAttribute("aria-expanded", String(show));
   document.querySelector(".right").inert = show;
-  if (show) $("searchButton").focus();
+  if (show) {
+    $("searchButton").focus({ preventScroll: true });
+    $("navigation")
+      .querySelector("[aria-current]")
+      ?.scrollIntoView({ block: "nearest" });
+  }
 }
 matchMedia("(max-width:800px)").onchange = () => drawer(false);
 $("menu").onclick = () => drawer(!document.body.classList.contains("open"));
-$("scrim").onclick = () => drawer(false);
+$("closeMenu").onclick = $("scrim").onclick = () => {
+  drawer(false);
+  $("menu").focus();
+};
 $("sidebar").onclick = (e) => {
   if (e.target.closest("a")) drawer(false);
 };
@@ -378,7 +385,7 @@ function langBar() {
 }
 function bindLang(fn) {
   segmentEvents(document.querySelector(".langs"), (i) => {
-    lang = langs[i];
+    lang = sideLang.value = langs[i];
     save("lang", lang);
     fn();
   });

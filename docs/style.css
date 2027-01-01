@@ -19,7 +19,7 @@
   --kw: #9446b2;
   --type: #116b96;
   --num: #1e57be;
-  --side: 255px;
+  --side: 248px;
   --pad: clamp(32px, 5vw, 88px);
 }
 [data-theme="dark"] {
@@ -128,55 +128,81 @@ main:focus {
   top: 10px;
 }
 .shell {
-  max-width: 1650px;
-  margin: auto;
+  width: 100%;
   display: grid;
   grid-template-columns: var(--side) minmax(0, 1fr);
 }
 aside {
+  --row: 30px;
   height: 100dvh;
   position: sticky;
   top: 0;
-  background: var(--panel);
-  border-right: 1px solid var(--rule);
-  padding: 0 16px 18px;
   display: flex;
   flex-direction: column;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--panel) 92%, #999df4),
+    var(--panel) 52%,
+    color-mix(in srgb, var(--panel) 95%, #8dceb9)
+  );
+  border-right: 1px solid var(--rule);
+  padding: 0 12px;
+}
+.brandRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  height: 64px;
+  padding: 0 6px;
 }
 .brand {
-  min-height: 76px;
-  font-size: 22px;
-  font-weight: 680;
+  font-size: 21px;
+  font-weight: 670;
   color: var(--text);
   letter-spacing: -0.85px;
-  gap: 7px;
-  padding-inline: 6px;
+  gap: 8px;
+}
+.brand img {
+  width: 32px;
+  height: 32px;
 }
 .brand span {
   font-size: 11px;
   letter-spacing: 0;
-  font-weight: 500;
-  color: var(--dim);
+  font-weight: 550;
+  color: var(--sub);
   padding: 1px 6px;
-  border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
   border-radius: 6px;
-  margin-left: 2px;
 }
 .brand:hover,
 nav a:hover,
 .gallery a:hover,
-.github:hover {
+.github:hover,
+#hits a:hover {
   text-decoration: none;
 }
+#closeMenu {
+  display: none;
+}
 .searchOpener {
-  background: var(--bg);
-  border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
   border-radius: 9px;
-  color: var(--dim);
-  padding: 8px 10px;
-  box-shadow: 0 1px 2px #00000006;
+  color: var(--sub);
+  padding: 0 9px;
+  box-shadow: 0 1px 2px #00000005;
   font-size: 13px;
-  margin: 0 3px 12px;
+  margin: 0 2px 10px;
+  flex: none;
+  height: 34px;
+}
+.searchOpener svg {
+  width: 16px;
+}
+.searchOpener:hover {
+  border-color: var(--track);
 }
 kbd,
 #dismiss {
@@ -191,37 +217,91 @@ kbd,
   margin-left: auto;
 }
 nav {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--track) transparent;
-  padding-bottom: 16px;
+  padding: 0 0 6px;
+}
+nav a {
+  flex: 1 0 var(--row);
+  max-height: 38px;
 }
 nav h2 {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 7px 9px 2px;
+  border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+  padding: 8px 0 2px;
   font-size: 12px;
-  color: var(--dim);
-  margin: 20px 11px 6px;
+  color: var(--sub);
   letter-spacing: 0;
   font-weight: 600;
 }
-nav h2:first-child {
-  display: none;
+nav h2 span {
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 nav a,
 #hits a {
   display: flex;
   font-size: 14px;
   font-weight: 450;
+  letter-spacing: -0.16px;
   border-radius: 8px;
-  gap: 11px;
-  padding: 7px 11px;
+  gap: 10px;
+  padding: 0 9px;
   color: var(--text);
-  line-height: 20px;
-  margin-top: 1px;
+  line-height: 19px;
+  min-height: var(--row, 38px);
+  outline-offset: -2px;
 }
-nav a svg,
-#hits svg {
-  color: var(--sub);
-  width: 17px;
+.navGlyph {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--accent);
+}
+.navGlyph:not([data-category="Documentation"]) {
+  color: white;
+  border-radius: 5px;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--glyph) 80%, white),
+    var(--glyph) 80%
+  );
+  box-shadow:
+    inset 0 0 0 1px #00000009,
+    0 1px 1px #0000000a;
+}
+.navGlyph:not([data-category="Documentation"]) svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2;
+}
+[data-category="Actions"] {
+  --glyph: #2777e4;
+}
+[data-category="Text entry"] {
+  --glyph: #7957cf;
+}
+[data-category="Selection"] {
+  --glyph: #139c88;
+}
+[data-category="Values"] {
+  --glyph: #df7c16;
+}
+[data-category="Structure"] {
+  --glyph: #687789;
 }
 nav a:hover,
 #hits a:hover,
@@ -229,12 +309,42 @@ nav a:hover,
   background: var(--hover);
 }
 nav a[aria-current] {
-  background: var(--selected);
+  background: #106de1;
+  color: white;
   font-weight: 550;
-  color: var(--accent);
 }
-nav a[aria-current] svg {
-  color: inherit;
+nav a[aria-current] .navGlyph {
+  background: none;
+  box-shadow: none;
+  color: white;
+}
+nav a[aria-current] .navGlyph svg {
+  width: 18px;
+  height: 18px;
+}
+.languagePicker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 6px max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--rule);
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.languagePicker span {
+  display: flex;
+}
+.languagePicker select {
+  min-width: 0;
+  width: 76px;
+  margin-left: auto;
+  padding: 4px 5px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--text);
+  border-radius: 7px;
 }
 .right {
   min-width: 0;
@@ -878,7 +988,7 @@ dialog::backdrop {
 }
 @media (max-width: 1060px) {
   :root {
-    --side: 220px;
+    --side: 226px;
     --pad: 30px;
   }
   .gallery {
@@ -905,6 +1015,13 @@ dialog::backdrop {
     z-index: 7;
     width: min(290px, 84%);
     visibility: hidden;
+  }
+  aside {
+    --row: 36px;
+    box-shadow: 12px 0 42px #10102518;
+  }
+  #closeMenu {
+    display: inline-flex;
   }
   .open aside {
     visibility: visible;

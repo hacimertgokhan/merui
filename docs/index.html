@@ -17,14 +17,23 @@
     <a href="#main" class="skip">Skip to content</a>
     <div class="shell">
       <aside id="sidebar">
-        <a href="#overview" class="brand"
-          ><img width="36" height="36" src="merui.png" alt="" />MerUI
-          <span>0.2.0</span></a
-        >
+        <div class="brandRow">
+          <a href="#overview" class="brand"
+            ><img width="36" height="36" src="merui.png" alt="" />MerUI
+            <span>0.2.0</span></a
+          >
+          <button id="closeMenu" class="icon" aria-label="Close navigation">
+            <span data-icon="close"></span>
+          </button>
+        </div>
         <button type="button" class="searchOpener" id="searchButton">
           <span data-icon="search"></span>Search docs<kbd>⌘ K</kbd>
         </button>
         <nav id="navigation" aria-label="Documentation"></nav>
+        <label class="languagePicker"
+          ><span data-icon="code"></span>Code language
+          <select id="sideLang" aria-label="Code language"></select>
+        </label>
       </aside>
       <button id="scrim" aria-label="Close navigation"></button>
       <div class="right">
