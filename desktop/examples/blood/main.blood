@@ -1,0 +1,30 @@
+namespace checklist
+
+pub fn main() -> u8 {
+    provide { merui.Desktop } {
+        if merui.Desktop.open(c"MerUI for Blood") == 0 { return 1 }
+        defer merui.Desktop.close()
+        let _heading = merui.Desktop.heading(c"Release checklist")
+        let status = merui.Desktop.label(c"Choose both checks to prepare a build.")
+        let _line = merui.Desktop.divider()
+        let tests = merui.Desktop.check(c"Tests passed", 0)
+        let docs = merui.Desktop.check(c"Documentation updated", 0)
+        let progress = merui.Desktop.progress(0)
+        let finish = merui.Desktop.button(c"Prepare build")
+        let _disabled = merui.Desktop.enable(finish, 0)
+        loop {
+            let event = merui.Desktop.next()
+            if event == 0 { break }
+            if event == finish {
+                let _done = merui.Desktop.set_text(status, c"Build checklist complete.")
+                let _lock = merui.Desktop.enable(finish, 0)
+            } else {
+                let count = merui.Desktop.checked(tests) + merui.Desktop.checked(docs)
+                let _updated = merui.Desktop.set_progress(progress, count * 50)
+                let _enabled = merui.Desktop.enable(finish, if count == 2 { 1 } else { 0 })
+                let _message = merui.Desktop.set_text(status, if count == 2 { c"Ready to prepare a build." } else { c"Complete both checks to continue." })
+            }
+        }
+        0
+    }
+}

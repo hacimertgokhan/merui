@@ -1,0 +1,5 @@
+build/
+blood/lib/
+bin/
+obj/
+.blood/

@@ -1,0 +1,24 @@
+namespace merui
+
+pub extern service Desktop {
+    fn version() -> u32 = "mer_version"
+    fn open(title: std.ffi.CStr) -> i32 = "mer_open"
+    fn heading(text: std.ffi.CStr) -> i32 = "mer_heading"
+    fn label(text: std.ffi.CStr) -> i32 = "mer_label"
+    fn button(text: std.ffi.CStr) -> i32 = "mer_button"
+    fn check(text: std.ffi.CStr, checked: i32) -> i32 = "mer_check"
+    fn progress(percent: i32) -> i32 = "mer_progress"
+    fn divider() -> i32 = "mer_divider"
+    fn next() -> i32 = "mer_next"
+    fn checked(id: i32) -> i32 = "mer_checked"
+    fn set_text(id: i32, text: std.ffi.CStr) -> i32 = "mer_set_text"
+    fn set_progress(id: i32, percent: i32) -> i32 = "mer_set_progress"
+    fn enable(id: i32, enabled: i32) -> i32 = "mer_enable"
+    fn close() = "mer_close"
+}
+
+test "compatible MerUI runtime" {
+    provide { Desktop } {
+        assert Desktop.version() == 1
+    }
+}

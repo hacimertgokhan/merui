@@ -1,4 +1,23 @@
-# Mer UI
+# MerUI
+
+A native desktop UI kit for **Blood, Rust, C, C++ and C#**. The first preview brings MerUI's lavender, mint and deep navy palette to macOS with AppKit.
+
+[Get started](desktop/) · [Blood example](desktop/examples/blood/main.blood) · [C API](desktop/include/merui.h) · [Language examples](desktop/examples/) · [Web components](#web-components)
+
+<img src="desktop/checklist.png" width="460" alt="MerUI native release checklist on macOS">
+
+## Run the Blood example
+
+On Apple Silicon with macOS 15+, Xcode Command Line Tools and Blood 0.0.30 installed, run the following from this checkout.
+
+```sh
+make -C desktop blood
+./desktop/build/blood-demo
+```
+
+The desktop runtime is independent of the existing web application. See the [desktop guide](desktop/README.md) for compiler requirements, control lifetimes and supported platforms.
+
+## Web components
 
 Vue 3 ve Nuxt 3 için tasarlanmış, token tabanlı modern UI bileşen kütüphanesi.
 

@@ -1,0 +1,12 @@
+Package {
+    name: "merui"
+    version: "0.1.0"
+    ffi: Ffi {
+        symbols: ["mer_*"]
+        macos: Link {
+            lib_dirs: ["lib"]
+            libs: ["merui"]
+            frameworks: ["AppKit"]
+        }
+    }
+}

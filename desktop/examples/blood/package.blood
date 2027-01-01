@@ -1,0 +1,5 @@
+Package {
+    name: "checklist"
+    entry: "checklist.main"
+    deps: [Dep { name: "merui", allow_ffi: true }]
+}

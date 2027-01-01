@@ -1,0 +1,22 @@
+using System.Runtime.InteropServices;
+
+namespace MerUI;
+
+public static class Desktop
+{
+    private const string Lib = "merui";
+    [DllImport(Lib, EntryPoint = "mer_version")] public static extern uint Version();
+    [DllImport(Lib, EntryPoint = "mer_open")] public static extern int Open([MarshalAs(UnmanagedType.LPUTF8Str)] string title);
+    [DllImport(Lib, EntryPoint = "mer_heading")] public static extern int Heading([MarshalAs(UnmanagedType.LPUTF8Str)] string text);
+    [DllImport(Lib, EntryPoint = "mer_label")] public static extern int Label([MarshalAs(UnmanagedType.LPUTF8Str)] string text);
+    [DllImport(Lib, EntryPoint = "mer_button")] public static extern int Button([MarshalAs(UnmanagedType.LPUTF8Str)] string text);
+    [DllImport(Lib, EntryPoint = "mer_check")] public static extern int Check([MarshalAs(UnmanagedType.LPUTF8Str)] string text, int on);
+    [DllImport(Lib, EntryPoint = "mer_progress")] public static extern int Progress(int percent);
+    [DllImport(Lib, EntryPoint = "mer_divider")] public static extern int Divider();
+    [DllImport(Lib, EntryPoint = "mer_next")] public static extern int Next();
+    [DllImport(Lib, EntryPoint = "mer_checked")] public static extern int Checked(int id);
+    [DllImport(Lib, EntryPoint = "mer_set_text")] public static extern int SetText(int id, [MarshalAs(UnmanagedType.LPUTF8Str)] string text);
+    [DllImport(Lib, EntryPoint = "mer_set_progress")] public static extern int SetProgress(int id, int percent);
+    [DllImport(Lib, EntryPoint = "mer_enable")] public static extern int Enable(int id, int enabled);
+    [DllImport(Lib, EntryPoint = "mer_close")] public static extern void Close();
+}
