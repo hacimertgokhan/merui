@@ -20,6 +20,16 @@ int32_t mer_profile(const char *initials, const char *name, const char *detail);
 int32_t mer_banner(const char *title, const char *message, int32_t tone);
 int32_t mer_stat(const char *title, const char *amount, const char *detail);
 int32_t mer_detail(const char *title, const char *content);
+/* Modal and toast create triggers. Modal value is -1 before a response, 1 for
+   confirm or 0 for cancel. Tooltip returns success for an existing handle.
+   Separate items, pages and columns with | and table rows with LF.
+   Tabs, sidebar and table use zero-based selection indices. */
+int32_t mer_modal(const char *trigger, const char *title, const char *message, const char *confirm);
+int32_t mer_toast(const char *trigger, const char *message);
+int32_t mer_tooltip(int32_t handle, const char *message);
+int32_t mer_tabs(const char *items, const char *pages, int32_t index);
+int32_t mer_sidebar(const char *items, const char *pages, int32_t index);
+int32_t mer_table(const char *headers, const char *rows, int32_t index);
 int32_t mer_heading(const char *text);
 int32_t mer_label(const char *text);
 int32_t mer_button(const char *title);

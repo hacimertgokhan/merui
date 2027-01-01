@@ -5,7 +5,7 @@
 #include <memory>
 
 namespace {
-enum class Kind { Text, Button, Check, Toggle, Field, Progress, Slider, Select, Segments, Rule };
+enum class Kind { Text, Button, Check, Toggle, Field, Progress, Slider, Select, Segments, Modal, Tabs, Table, Sidebar, Rule };
 struct Control { QWidget *widget; Kind kind; };
 struct Session final : QObject {
     bool eventFilter(QObject *object, QEvent *event) override {
@@ -13,6 +13,7 @@ struct Session final : QObject {
         return false;
     }
     QWidget window;
+    QPointer<QLabel> toast;
     QVBoxLayout *stack = nullptr;
     QVBoxLayout *card = nullptr;
     QHash<int, Control> controls;
@@ -184,6 +185,10 @@ int32_t mer_theme(int32_t mode) {
         QSlider::groove:horizontal { height:4px; border-radius:2px; background:%4; }
         QSlider::sub-page:horizontal { background:#087cf0; }
         QSlider::handle:horizontal { background:white; border:1px solid #aaaaaf; width:16px; margin:-7px 0; border-radius:8px; }
+        QTableWidget, QListWidget, QTabWidget::pane { background:%3; alternate-background-color:%2; border:1px solid %4; border-radius:9px; }
+        QHeaderView::section { background:%2; color:%5; padding:5px; border:none; }
+        QListWidget::item { padding:6px; border-radius:6px; }
+        QListWidget::item:selected, QTableWidget::item:selected { color:white; background:#066ad6; }
         QTabBar::tab { background:%4; padding:6px 12px; border-radius:7px; }
         QTabBar::tab:selected { background:%3; border:1px solid %4; }
     )").arg(dark?"#f1f1f4":"#1c1c20",dark?"#232326":"#f3f3f7",dark?"#343438":"#ffffff",
@@ -255,6 +260,10 @@ int32_t mer_value(int32_t id) {
         case Kind::Slider: return static_cast<QSlider*>(w)->value();
         case Kind::Progress: return static_cast<QProgressBar*>(w)->value();
         case Kind::Select: return static_cast<QComboBox*>(w)->currentIndex();
+        case Kind::Modal: return w->property("answer").toInt();
+        case Kind::Tabs: return static_cast<QTabWidget*>(w)->currentIndex();
+        case Kind::Table: return static_cast<QTableWidget*>(w)->currentRow();
+        case Kind::Sidebar: return w->findChild<QListWidget*>()->currentRow();
         case Kind::Segments: return static_cast<QTabBar*>(w)->currentIndex();
         default: return -1;
     }
@@ -276,6 +285,15 @@ int32_t mer_set_value(int32_t id,int32_t value) {
         case Kind::Select:
             if (value>=static_cast<QComboBox*>(w)->count()) return 0;
             static_cast<QComboBox*>(w)->setCurrentIndex(value); break;
+        case Kind::Tabs:
+            if (value>=static_cast<QTabWidget*>(w)->count()) return 0;
+            static_cast<QTabWidget*>(w)->setCurrentIndex(value); break;
+        case Kind::Table:
+            if (value>=static_cast<QTableWidget*>(w)->rowCount()) return 0;
+            static_cast<QTableWidget*>(w)->setCurrentCell(value,0); break;
+        case Kind::Sidebar:
+            if (value>=w->findChild<QListWidget*>()->count()) return 0;
+            w->findChild<QListWidget*>()->setCurrentRow(value); break;
         case Kind::Segments:
             if (value>=static_cast<QTabBar*>(w)->count()) return 0;
             static_cast<QTabBar*>(w)->setCurrentIndex(value); break;
@@ -440,4 +458,121 @@ int32_t mer_detail(const char *title,const char *content) {
     value->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
     line->addWidget(value,2);
     return add(row,Kind::Rule);
+}
+
+int32_t mer_modal(const char *trigger,const char *title,const char *message,const char *confirm) {
+    if (!ui || !trigger || !title || !message || !confirm) return 0;
+    auto *w = new QPushButton(QString::fromUtf8(trigger).replace("&","&&"));
+    w->setProperty("role","primary");
+    w->setProperty("answer",-1);
+    int id = add(w,Kind::Modal);
+    if (!id) return 0;
+    QObject::connect(w,&QPushButton::clicked,w,[w,id,heading=QString::fromUtf8(title),
+            body=QString::fromUtf8(message),ok=QString::fromUtf8(confirm).replace("&","&&")] {
+        QMessageBox box(&ui->window);
+        box.setTextFormat(Qt::PlainText);
+        box.setWindowTitle(heading);
+        box.setText(body);
+        auto *accept = box.addButton(ok,QMessageBox::AcceptRole);
+        box.addButton(QMessageBox::Cancel);
+        box.setDefaultButton(accept);
+        box.exec();
+        w->setProperty("answer",box.clickedButton()==accept ? 1 : 0);
+        post(id);
+    });
+    return id;
+}
+int32_t mer_toast(const char *trigger,const char *message) {
+    if (!message) return 0;
+    int id = button(trigger,true);
+    if (!id) return 0;
+    auto *w = static_cast<QPushButton*>(get(id).widget);
+    QObject::connect(w,&QPushButton::clicked,w,[body=QString::fromUtf8(message)] {
+        if (ui->toast) delete ui->toast.data();
+        auto *note = new QLabel(body,&ui->window);
+        ui->toast = note;
+        note->setTextFormat(Qt::PlainText);
+        note->setStyleSheet("background:#28282d;color:white;border-radius:15px;padding:8px 16px;");
+        note->setMaximumWidth(ui->window.width()-24);
+        note->adjustSize();
+        note->move((ui->window.width()-note->width())/2,ui->window.height()-note->height()-14);
+        note->show();
+        QTimer::singleShot(2000,note,&QObject::deleteLater);
+    });
+    return id;
+}
+int32_t mer_tooltip(int32_t handle,const char *message) {
+    auto *w = get(handle).widget;
+    if (!w || !message) return 0;
+    w->setToolTip(Qt::convertFromPlainText(QString::fromUtf8(message)));
+    return 1;
+}
+int32_t mer_tabs(const char *items,const char *pages,int32_t index) {
+    auto labels = choices(items), bodies = choices(pages);
+    if (!ui || index<0 || index>=labels.size() || bodies.size()!=labels.size()) return 0;
+    auto *tabs = new QTabWidget;
+    for (int i=0;i<labels.size();i++) {
+        auto *body = new QLabel(bodies[i]);
+        body->setTextFormat(Qt::PlainText);
+        body->setAlignment(Qt::AlignCenter);
+        body->setWordWrap(true);
+        body->setMinimumHeight(70);
+        tabs->addTab(body,labels[i].replace("&","&&"));
+    }
+    tabs->setCurrentIndex(index);
+    int id = add(tabs,Kind::Tabs);
+    if (id) QObject::connect(tabs,&QTabWidget::currentChanged,[id]{post(id);});
+    return id;
+}
+int32_t mer_sidebar(const char *items,const char *pages,int32_t index) {
+    auto labels = choices(items), bodies = choices(pages);
+    if (!ui || index<0 || index>=labels.size() || bodies.size()!=labels.size()) return 0;
+    auto *panel = new QFrame;
+    panel->setProperty("panel",true);
+    auto *layout = new QHBoxLayout(panel);
+    auto *list = new QListWidget;
+    list->addItems(labels);
+    list->setFixedWidth(145);
+    list->setFixedHeight(qMin(230,int(labels.size())*34+12));
+    list->setCurrentRow(index);
+    auto *page = new QLabel(bodies[index]);
+    page->setTextFormat(Qt::PlainText);
+    page->setWordWrap(true);
+    layout->addWidget(list);
+    layout->addWidget(page,1);
+    int id = add(panel,Kind::Sidebar);
+    if (id) QObject::connect(list,&QListWidget::currentRowChanged,panel,[=](int row){
+        if (row<0) return;
+        page->setText(bodies[row]);
+        if (!panel->signalsBlocked()) post(id);
+    });
+    return id;
+}
+int32_t mer_table(const char *headers,const char *rows,int32_t index) {
+    auto titles = choices(headers);
+    if (!ui || !rows || titles.isEmpty()) return 0;
+    auto data = QString::fromUtf8(rows).split('\n');
+    if (index<0 || index>=data.size()) return 0;
+    for (const auto &line:data)
+        if (line.isEmpty() || line.count('|')+1!=titles.size()) return 0;
+    auto *table = new QTableWidget(int(data.size()),int(titles.size()));
+    table->setHorizontalHeaderLabels(titles);
+    table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    table->verticalHeader()->hide();
+    table->setShowGrid(false);
+    table->setAlternatingRowColors(true);
+    table->setSelectionMode(QAbstractItemView::SingleSelection);
+    table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    table->setFixedHeight(qMin(230,38+table->verticalHeader()->length()));
+    for (int r=0;r<data.size();r++) {
+        const auto cells = data[r].split('|');
+        for (int c=0;c<cells.size();c++) table->setItem(r,c,new QTableWidgetItem(cells[c]));
+    }
+    table->setCurrentCell(index,0);
+    int id = add(table,Kind::Table);
+    if (id) QObject::connect(table,&QTableWidget::currentCellChanged,[id](int row,int,int previous,int){
+        if (row>=0 && row!=previous) post(id);
+    });
+    return id;
 }

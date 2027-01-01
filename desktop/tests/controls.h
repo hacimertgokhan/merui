@@ -22,6 +22,19 @@ static void controls(void) {
     VERIFY(mer_banner("Update","Ready",0) && !mer_banner("","",-1));
     VERIFY(mer_stat("Downloads","1,248","+12% this week"));
     VERIFY(mer_section("Profile") && mer_divider());
+    int modal = mer_modal("Review","Publish?","Visible to everyone.","Publish");
+    VERIFY(modal && mer_value(modal)==-1 && !mer_set_value(modal,1));
+    int toast = mer_toast("Save","Saved");
+    VERIFY(toast && mer_tooltip(toast,"Save changes") && !mer_tooltip(0,"Invalid"));
+    VERIFY(!mer_tabs("A|B","X",0) && !mer_sidebar("A","X",1));
+    VERIFY(!mer_table("A|B","1|2\n3",0) && !mer_table("A","1",1));
+    int views[] = {mer_tabs("A|B","One|Two",1),mer_sidebar("A|B","One|Two",1),
+                   mer_table("Name|Size","A|1\nB|2",1)};
+    for (int i=0;i<3;i++) {
+        VERIFY(views[i] && mer_value(views[i])==1);
+        VERIFY(mer_set_value(views[i],0) && mer_value(views[i])==0);
+        VERIFY(!mer_set_value(views[i],2) && mer_value(views[i])==0);
+    }
     int field = mer_input("Name");
     const char *name = "G\303\266khan";
     VERIFY(field && mer_set_text(field,name));

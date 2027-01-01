@@ -10,6 +10,12 @@ unsafe extern "C" {
     pub fn mer_banner(title: *const c_char, message: *const c_char, tone: i32) -> i32;
     pub fn mer_stat(title: *const c_char, amount: *const c_char, detail: *const c_char) -> i32;
     pub fn mer_detail(title: *const c_char, content: *const c_char) -> i32;
+    pub fn mer_modal(trigger: *const c_char, title: *const c_char, message: *const c_char, confirm: *const c_char) -> i32;
+    pub fn mer_toast(trigger: *const c_char, message: *const c_char) -> i32;
+    pub fn mer_tooltip(handle: i32, message: *const c_char) -> i32;
+    pub fn mer_tabs(items: *const c_char, pages: *const c_char, index: i32) -> i32;
+    pub fn mer_sidebar(items: *const c_char, pages: *const c_char, index: i32) -> i32;
+    pub fn mer_table(headers: *const c_char, rows: *const c_char, index: i32) -> i32;
     pub fn mer_heading(text: *const c_char) -> i32;
     pub fn mer_label(text: *const c_char) -> i32;
     pub fn mer_button(text: *const c_char) -> i32;

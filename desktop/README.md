@@ -1,6 +1,6 @@
 # MerUI Desktop guide
 
-MerUI exposes 21 controls through the [C API](include/merui.h). The Blood, Rust, C++ and C# bindings call the same functions. All commands below start in `desktop/`.
+MerUI exposes 27 controls through the [C API](include/merui.h). The Blood, Rust, C++ and C# bindings call the same functions. All commands below start in `desktop/`.
 
 | Platform | Runtime | Build requirements |
 | --- | --- | --- |
@@ -158,3 +158,11 @@ Blood passes a mutable byte slice to `read`. In C#, `Desktop.Read(id, buffer)` d
 ### Current scope
 
 One window per process at a time. Keep long operations outside the blocking UI loop. Text entry, focus and theme details follow the host toolkit. The examples hold state in memory. Windows and Linux tests use Qt's offscreen platform. A visible desktop is still useful for judging high-DPI scaling, keyboard navigation and window manager behavior.
+
+### Dialogs, notifications and navigation
+
+- Create a confirmation button with `mer_modal(trigger, title, message, confirm)`. Its event arrives when the dialog closes. Read `mer_value(handle)` for confirm (1), cancel (0) or unanswered (−1).
+- Use `mer_toast(trigger, message)` for a two-second notice. A new notice replaces the previous one. Attach help to an existing control with `mer_tooltip(handle, message)`. It returns success and keeps the original event handle.
+- Pair labels and text pages in `mer_tabs("Today|Week", "3 tasks|12 tasks", 0)` or `mer_sidebar` with the same arguments. Each label needs one page.
+- Create a read-only table with `mer_table("Name|Size", "Plan|4 KB\nNotes|8 KB", 0)`. Each row must match the header width. Pipes separate columns and line feeds separate rows. These delimiters are reserved.
+- Tabs, Sidebar and Table emit their handle when the selection changes. Read the zero-based index with `mer_value` or select silently with `mer_set_value`.

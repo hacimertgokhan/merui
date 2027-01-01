@@ -32,6 +32,12 @@ public:
     int banner(const char *title, const char *message, int32_t tone) const { return mer_banner(title, message, tone); }
     int stat(const char *title, const char *amount, const char *detail) const { return mer_stat(title, amount, detail); }
     int detail(const char *title, const char *content) const { return mer_detail(title, content); }
+    int modal(const char *trigger, const char *title, const char *message, const char *confirm) const { return mer_modal(trigger, title, message, confirm); }
+    int toast(const char *trigger, const char *message) const { return mer_toast(trigger, message); }
+    int tooltip(int32_t handle, const char *message) const { return mer_tooltip(handle, message); }
+    int tabs(const char *items, const char *pages, int32_t index) const { return mer_tabs(items, pages, index); }
+    int sidebar(const char *items, const char *pages, int32_t index) const { return mer_sidebar(items, pages, index); }
+    int table(const char *headers, const char *rows, int32_t index) const { return mer_table(headers, rows, index); }
     int heading(const char* text) const { return mer_heading(text); }
     int label(const char* text) const { return mer_label(text); }
     int button(const char* text) const { return mer_button(text); }

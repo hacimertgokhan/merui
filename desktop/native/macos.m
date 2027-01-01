@@ -36,7 +36,23 @@ static BOOL dark(NSView *view) {
 }
 @end
 
-@interface MerWindow : NSObject <NSWindowDelegate>
+@interface MerTabs : NSTabView
+@property(nonatomic) NSInteger handle;
+@end
+@implementation MerTabs
+@end
+
+@interface MerList : NSTableView <NSTableViewDataSource,NSTableViewDelegate>
+@property(nonatomic,copy) NSArray *rows;
+@property(nonatomic,copy) NSArray *pages;
+@property(nonatomic,strong) NSTextField *detail;
+@property(nonatomic) BOOL silent;
+@end
+
+@interface MerWindow : NSObject <NSWindowDelegate,NSTabViewDelegate>
+@property(nonatomic,strong) NSMutableDictionary *actions;
+@property(nonatomic,strong) NSMutableDictionary *answers;
+@property(nonatomic,strong) NSView *toast;
 @property(nonatomic,strong) NSWindow *window;
 @property(nonatomic,strong) NSStackView *stack;
 @property(nonatomic,strong) NSStackView *card;
@@ -59,7 +75,48 @@ static BOOL dark(NSView *view) {
     [NSApp postEvent:tick atStart:YES];
 }
 - (void)activate:(NSControl *)sender {
-    self.event = (int32_t)sender.tag;
+    NSNumber *key = @(sender.tag);
+    NSArray *config = self.actions[key];
+    if (config.count == 3) {
+        NSAlert *alert = [NSAlert new];
+        alert.messageText = config[0];
+        alert.informativeText = config[1];
+        [alert addButtonWithTitle:config[2]];
+        [alert addButtonWithTitle:@"Cancel"].keyEquivalent = @"\e";
+        [alert beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result) {
+            self.answers[key] = @(result == NSAlertFirstButtonReturn);
+            self.event = key.intValue;
+            [self wake];
+        }];
+        return;
+    }
+    if (config.count == 1) {
+        [self.toast removeFromSuperview];
+        NSTextField *note = [NSTextField labelWithString:config[0]];
+        note.textColor = NSColor.whiteColor;
+        note.alignment = NSTextAlignmentCenter;
+        note.lineBreakMode = NSLineBreakByTruncatingTail;
+        NSView *bubble = [NSView new];
+        bubble.wantsLayer = YES;
+        bubble.layer.cornerRadius = 15;
+        bubble.layer.backgroundColor = [NSColor colorWithWhite:0.13 alpha:0.97].CGColor;
+        CGFloat width = MIN(420,note.intrinsicContentSize.width+36);
+        bubble.frame = NSMakeRect((500-width)/2,14,width,34);
+        note.frame = NSMakeRect(12,8,width-24,18);
+        [bubble addSubview:note];
+        [self.window.contentView addSubview:bubble];
+        self.toast = bubble;
+        NSAccessibilityPostNotification(note,NSAccessibilityValueChangedNotification);
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,2*NSEC_PER_SEC),dispatch_get_main_queue(),^{
+            [bubble removeFromSuperview];
+            if (self.toast == bubble) self.toast = nil;
+        });
+    }
+    self.event = key.intValue;
+    [self wake];
+}
+- (void)tabView:(NSTabView *)tabs didSelectTabViewItem:(NSTabViewItem *)item {
+    self.event = (int32_t)((MerTabs *)tabs).handle;
     [self wake];
 }
 - (void)windowWillClose:(NSNotification *)notification {
@@ -85,6 +142,8 @@ int32_t mer_open(const char *title) {
         [NSApplication sharedApplication];
         [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
         app = [MerWindow new];
+        app.actions = [NSMutableDictionary dictionary];
+        app.answers = [NSMutableDictionary dictionary];
         app.controls = [NSMutableDictionary dictionary];
         app.window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 460, 320)
             styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable
@@ -376,6 +435,12 @@ int32_t mer_segments(const char *items,int32_t index) {
 
 int32_t mer_value(int32_t handle) {
     NSView *v = app.controls[@(handle)];
+    if (app.answers[@(handle)]) return [app.answers[@(handle)] intValue];
+    if ([v isKindOfClass:MerList.class]) return (int32_t)[(MerList *)v selectedRow];
+    if ([v isKindOfClass:NSTabView.class]) {
+        NSTabView *tabs = (NSTabView *)v;
+        return (int32_t)[tabs indexOfTabViewItem:tabs.selectedTabViewItem];
+    }
     if ([v isKindOfClass:NSSwitch.class]) return (int32_t)[(NSSwitch *)v state];
     if ([app.checks containsIndex:handle]) return (int32_t)[(NSButton *)v state];
     if ([v isKindOfClass:NSPopUpButton.class]) return (int32_t)[(NSPopUpButton *)v indexOfSelectedItem];
@@ -387,6 +452,23 @@ int32_t mer_value(int32_t handle) {
 int32_t mer_set_value(int32_t handle,int32_t value) {
     NSView *v = app.controls[@(handle)];
     if (!v || value < 0) return 0;
+    if ([v isKindOfClass:MerList.class]) {
+        MerList *list = (MerList *)v;
+        if (value >= list.numberOfRows) return 0;
+        list.silent = YES;
+        [list selectRowIndexes:[NSIndexSet indexSetWithIndex:value] byExtendingSelection:NO];
+        [list scrollRowToVisible:value];
+        list.silent = NO;
+        return 1;
+    }
+    if ([v isKindOfClass:NSTabView.class]) {
+        NSTabView *tabs = (NSTabView *)v;
+        if (value >= tabs.numberOfTabViewItems) return 0;
+        tabs.delegate = nil;
+        [tabs selectTabViewItemAtIndex:value];
+        tabs.delegate = app;
+        return 1;
+    }
     if ([v isKindOfClass:NSSwitch.class] && value <= 1) [(NSSwitch *)v setState:value];
     else if ([app.checks containsIndex:handle] && value <= 1) [(NSButton *)v setState:value];
     else if ([v isKindOfClass:NSPopUpButton.class] && value < [(NSPopUpButton *)v numberOfItems])
@@ -538,5 +620,127 @@ int32_t mer_detail(const char *title,const char *content) {
         value.alignment = NSTextAlignmentRight;
         NSStackView *line = [NSStackView stackViewWithViews:@[displayText(string(title),13,NO),[NSView new],value]];
         return add(line);
+    }
+}
+
+int32_t mer_modal(const char *trigger,const char *title,const char *message,const char *confirm) {
+    @autoreleasepool {
+        if (!string(title) || !string(message) || !string(confirm)) return 0;
+        int32_t key = mer_button(trigger);
+        if (key) app.actions[@(key)] = @[string(title),string(message),string(confirm)];
+        return key;
+    }
+}
+int32_t mer_toast(const char *trigger,const char *message) {
+    @autoreleasepool {
+        if (!string(message)) return 0;
+        int32_t key = mer_button(trigger);
+        if (key) app.actions[@(key)] = @[string(message)];
+        return key;
+    }
+}
+int32_t mer_tooltip(int32_t handle,const char *message) {
+    @autoreleasepool {
+        NSView *view = app.controls[@(handle)];
+        if (!view || !string(message)) return 0;
+        view.toolTip = string(message);
+        return 1;
+    }
+}
+int32_t mer_tabs(const char *items,const char *pages,int32_t index) {
+    @autoreleasepool {
+        NSArray *labels = options(items,index), *contents = options(pages,index);
+        if (!labels || labels.count != contents.count) return 0;
+        MerTabs *tabs = [MerTabs new];
+        for (NSUInteger i=0;i<labels.count;i++) {
+            NSTabViewItem *item = [NSTabViewItem new];
+            item.label = labels[i];
+            NSTextField *body = [NSTextField wrappingLabelWithString:contents[i]];
+            body.alignment = NSTextAlignmentCenter;
+            item.view = body;
+            [tabs addTabViewItem:item];
+        }
+        [tabs.heightAnchor constraintEqualToConstant:112].active = YES;
+        [tabs selectTabViewItemAtIndex:index];
+        tabs.handle = add(tabs);
+        tabs.delegate = app;
+        return (int32_t)tabs.handle;
+    }
+}
+
+@implementation MerList
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)table { return self.rows.count; }
+- (NSView *)tableView:(NSTableView *)table viewForTableColumn:(NSTableColumn *)column row:(NSInteger)row {
+    return [NSTextField labelWithString:self.rows[row][[(NSString *)column.identifier integerValue]]];
+}
+- (void)tableViewSelectionDidChange:(NSNotification *)notification {
+    if (self.selectedRow < 0) return;
+    if (self.pages) self.detail.stringValue = self.pages[self.selectedRow];
+    if (!self.silent && self.tag > 0) [app activate:self];
+}
+@end
+
+static int32_t listView(NSArray *headers,NSArray *rows,NSArray *pages,int32_t index) {
+    if (!app || index<0 || index>=(NSInteger)rows.count) return 0;
+    MerList *list = [MerList new];
+    list.rows = rows;
+    list.pages = pages;
+    list.style = pages ? NSTableViewStyleSourceList : NSTableViewStyleInset;
+    list.rowHeight = 29;
+    list.allowsEmptySelection = NO;
+    list.usesAlternatingRowBackgroundColors = !pages;
+    if (pages) list.headerView = nil;
+    for (NSUInteger i=0;i<headers.count;i++) {
+        NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:[@(i) stringValue]];
+        column.title = headers[i];
+        column.width = (pages ? 124 : (app.card ? 380 : 412))/headers.count;
+        [list addTableColumn:column];
+    }
+    list.dataSource = list;
+    list.delegate = list;
+    NSScrollView *scroll = [NSScrollView new];
+    scroll.hasVerticalScroller = YES;
+    scroll.hasHorizontalScroller = YES;
+    scroll.documentView = list;
+    scroll.wantsLayer = YES;
+    scroll.layer.cornerRadius = 9;
+    scroll.layer.masksToBounds = YES;
+    [scroll.heightAnchor constraintEqualToConstant:MIN(230,rows.count*32+36)].active = YES;
+    NSView *root = scroll;
+    if (pages) {
+        list.detail = [NSTextField wrappingLabelWithString:pages[index]];
+        [scroll.widthAnchor constraintEqualToConstant:148].active = YES;
+        NSStackView *stack = [NSStackView stackViewWithViews:@[scroll,list.detail]];
+        stack.spacing = 18;
+        root = stack;
+    }
+    int32_t key = add(root);
+    if (!key) return 0;
+    app.controls[@(key)] = list;
+    list.tag = key;
+    [list reloadData];
+    mer_set_value(key,index);
+    return key;
+}
+int32_t mer_sidebar(const char *items,const char *pages,int32_t index) {
+    @autoreleasepool {
+        NSArray *labels = options(items,index), *contents = options(pages,index);
+        if (!labels || labels.count != contents.count) return 0;
+        NSMutableArray *rows = [NSMutableArray array];
+        for (NSString *label in labels) [rows addObject:@[label]];
+        return listView(@[@"Pages"],rows,contents,index);
+    }
+}
+int32_t mer_table(const char *headers,const char *rows,int32_t index) {
+    @autoreleasepool {
+        NSArray *titles = options(headers,0);
+        if (!titles) return 0;
+        NSMutableArray *data = [NSMutableArray array];
+        for (NSString *line in [string(rows) componentsSeparatedByString:@"\n"]) {
+            NSArray *cells = [line componentsSeparatedByString:@"|"];
+            if (!line.length || cells.count != titles.count) return 0;
+            [data addObject:cells];
+        }
+        return listView(titles,data,nil,index);
     }
 }

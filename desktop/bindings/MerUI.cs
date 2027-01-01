@@ -14,6 +14,12 @@ public static class Desktop
     [DllImport(Lib, EntryPoint = "mer_banner")] public static extern int Banner([MarshalAs(UnmanagedType.LPUTF8Str)] string title, [MarshalAs(UnmanagedType.LPUTF8Str)] string message, int tone);
     [DllImport(Lib, EntryPoint = "mer_stat")] public static extern int Stat([MarshalAs(UnmanagedType.LPUTF8Str)] string title, [MarshalAs(UnmanagedType.LPUTF8Str)] string amount, [MarshalAs(UnmanagedType.LPUTF8Str)] string detail);
     [DllImport(Lib, EntryPoint = "mer_detail")] public static extern int Detail([MarshalAs(UnmanagedType.LPUTF8Str)] string title, [MarshalAs(UnmanagedType.LPUTF8Str)] string content);
+    [DllImport(Lib, EntryPoint = "mer_modal")] public static extern int Modal([MarshalAs(UnmanagedType.LPUTF8Str)] string trigger, [MarshalAs(UnmanagedType.LPUTF8Str)] string title, [MarshalAs(UnmanagedType.LPUTF8Str)] string message, [MarshalAs(UnmanagedType.LPUTF8Str)] string confirm);
+    [DllImport(Lib, EntryPoint = "mer_toast")] public static extern int Toast([MarshalAs(UnmanagedType.LPUTF8Str)] string trigger, [MarshalAs(UnmanagedType.LPUTF8Str)] string message);
+    [DllImport(Lib, EntryPoint = "mer_tooltip")] public static extern int Tooltip(int handle, [MarshalAs(UnmanagedType.LPUTF8Str)] string message);
+    [DllImport(Lib, EntryPoint = "mer_tabs")] public static extern int Tabs([MarshalAs(UnmanagedType.LPUTF8Str)] string items, [MarshalAs(UnmanagedType.LPUTF8Str)] string pages, int index);
+    [DllImport(Lib, EntryPoint = "mer_sidebar")] public static extern int Sidebar([MarshalAs(UnmanagedType.LPUTF8Str)] string items, [MarshalAs(UnmanagedType.LPUTF8Str)] string pages, int index);
+    [DllImport(Lib, EntryPoint = "mer_table")] public static extern int Table([MarshalAs(UnmanagedType.LPUTF8Str)] string headers, [MarshalAs(UnmanagedType.LPUTF8Str)] string rows, int index);
     [DllImport(Lib, EntryPoint = "mer_heading")] public static extern int Heading([MarshalAs(UnmanagedType.LPUTF8Str)] string text);
     [DllImport(Lib, EntryPoint = "mer_label")] public static extern int Label([MarshalAs(UnmanagedType.LPUTF8Str)] string text);
     [DllImport(Lib, EntryPoint = "mer_button")] public static extern int Button([MarshalAs(UnmanagedType.LPUTF8Str)] string text);

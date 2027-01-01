@@ -34,6 +34,9 @@ int main(void) {
         int second = mer_check("Documentation updated", 1);
         int bar = mer_progress(50);
         assert(mer_end_card());
+        int toast = mer_toast("Save","Saved");
+        int modal = mer_modal("Review","Publish?","Visible to everyone.","Publish");
+        assert(mer_tooltip(toast,"Save changes"));
         int done = mer_button("Prepare build");
         assert(first && second && done && bar);
         assert(!mer_checked(first) && mer_checked(second));
@@ -56,6 +59,16 @@ int main(void) {
             NSData *png = [bitmap representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
             assert([png writeToFile:@"checklist.png" atomically:YES]);
         }
+        click(toast);
+        assert(mer_next()==toast);
+        assert([[[testWindow().contentView viewWithTag:toast] toolTip] isEqual:@"Save changes"]);
+        click(modal);
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,800*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+            NSWindow *sheet = testWindow().attachedSheet;
+            assert(sheet);
+            [testWindow() endSheet:sheet returnCode:NSAlertFirstButtonReturn];
+        });
+        assert(mer_next()==modal && mer_value(modal)==1);
         click(done);
         assert(mer_next() == done);
         puts("Button event passed.");
