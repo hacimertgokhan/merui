@@ -3,6 +3,8 @@ Package {
     version: "0.1.0"
     ffi: Ffi {
         symbols: ["mer_*"]
+        linux: Link { lib_dirs: ["lib"], libs: ["merui"] }
+        windows: Link { lib_dirs: ["lib"], libs: ["merui"] }
         macos: Link {
             lib_dirs: ["lib"]
             libs: ["merui"]

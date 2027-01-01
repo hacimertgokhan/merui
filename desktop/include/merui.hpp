@@ -11,6 +11,19 @@ public:
     Window(const Window&) = delete;
     Window& operator=(const Window&) = delete;
     ~Window() { mer_close(); }
+    int section(const char *title) const { return mer_section(title); }
+    int secondary(const char *title) const { return mer_secondary(title); }
+    int input(const char *placeholder) const { return mer_input(placeholder); }
+    int search(const char *placeholder) const { return mer_search(placeholder); }
+    int password(const char *placeholder) const { return mer_password(placeholder); }
+    int toggle(const char *title, int32_t on) const { return mer_toggle(title, on); }
+    int slider(const char *title, int32_t percent) const { return mer_slider(title, percent); }
+    int select(const char *title, const char *items, int32_t index) const { return mer_select(title, items, index); }
+    int segments(const char *items, int32_t index) const { return mer_segments(items, index); }
+    int value(int32_t id) const { return mer_value(id); }
+    int set_value(int32_t id, int32_t value) const { return mer_set_value(id, value); }
+    int theme(int32_t mode) const { return mer_theme(mode); }
+    int read(int id, char* data, size_t capacity) const { return mer_read(id, data, capacity); }
     int next() const { return mer_next(); }
     int heading(const char* text) const { return mer_heading(text); }
     int label(const char* text) const { return mer_label(text); }

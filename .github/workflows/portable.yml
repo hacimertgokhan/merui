@@ -1,0 +1,76 @@
+name: Windows and Linux
+on:
+  push:
+    paths: ["desktop/**", ".github/workflows/portable.yml"]
+  pull_request:
+    paths: ["desktop/**", ".github/workflows/portable.yml"]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y qt6-base-dev
+      - name: Install Windows dependencies
+        if: runner.os == 'Windows'
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          arch: win64_msvc2022_64
+          cache: true
+      - name: Build shared library and exercise UI events
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release --parallel 2
+          ctest --test-dir build -C Release --output-on-failure
+          dotnet build examples/csharp/Demo.csproj -o build/csharp
+      - name: Rust and C# on Linux
+        if: runner.os == 'Linux'
+        run: |
+          export LD_LIBRARY_PATH="$PWD/build"
+          rustc --edition 2024 examples/rust/main.rs -L native=build -l dylib=merui -o build/rust-demo
+          build/rust-demo --smoke
+          dotnet build/csharp/Demo.dll --smoke
+      - name: Rust and C# on Windows
+        if: runner.os == 'Windows'
+        run: |
+          $env:PATH="$pwd/build/Release;$env:PATH"
+          rustc --edition 2024 examples/rust/main.rs -L native=build/Release -l dylib=merui -o build/rust-demo.exe
+          ./build/rust-demo.exe --smoke
+          dotnet build/csharp/Demo.dll --smoke
+      - name: Blood on Linux
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL --retry 3 https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-linux-x86_64.tar.gz -o build/blood.tgz
+          echo "634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab  build/blood.tgz" | sha256sum --check
+          mkdir -p build/compiler blood/lib
+          tar xzf build/blood.tgz -C build/compiler
+          cp build/libmerui.so blood/lib/
+          export LD_LIBRARY_PATH="$PWD/blood/lib" PATH="$PWD/build/compiler:$PATH"
+          blood check && blood test && blood build checklist.main -o build/checklist
+      - name: Blood on Windows
+        if: runner.os == 'Windows'
+        run: |
+          curl.exe -fsSL --retry 3 https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-windows-x86_64.zip -o build/blood.zip
+          if ((Get-FileHash build/blood.zip).Hash -ne 'cd2afe5aeeb4a63d72cf7800b27bb349a99b069ddbae7592852778dbf9fddbec') { throw 'Checksum mismatch' }
+          Expand-Archive build/blood.zip build/compiler
+          New-Item -Type Directory -Force blood/lib
+          Copy-Item build/Release/merui.lib blood/lib/
+          $bin=(Get-ChildItem build/compiler -Recurse -Filter blood.exe | Select-Object -First 1).DirectoryName
+          $env:PATH="$bin;$pwd/build/Release;$env:PATH"
+          blood check && blood test && blood build checklist.main -o build/Release/checklist.exe

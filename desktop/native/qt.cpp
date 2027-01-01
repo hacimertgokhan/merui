@@ -1,0 +1,317 @@
+// Windows and Linux backend. All calls run on the creating GUI thread.
+#include "merui.h"
+#include <QtWidgets>
+#include <cstring>
+#include <memory>
+
+namespace {
+enum class Kind { Text, Button, Check, Toggle, Field, Progress, Slider, Select, Segments, Rule };
+struct Control { QWidget *widget; Kind kind; };
+struct Session {
+    QWidget window;
+    QVBoxLayout *stack = nullptr;
+    QHash<int, Control> controls;
+    QQueue<int> events;
+    QEventLoop loop;
+    bool shown = false;
+};
+std::unique_ptr<QApplication> owned;
+std::unique_ptr<Session> ui;
+int serial = 0;
+
+struct Switch final : QCheckBox {
+    QSize sizeHint() const override { return {40, 24}; }
+    bool hitButton(const QPoint &pos) const override { return rect().contains(pos); }
+    void paintEvent(QPaintEvent *) override {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        if (!isEnabled()) p.setOpacity(0.45);
+        p.setPen(Qt::NoPen);
+        p.setBrush(isChecked() ? QColor("#087cf0") : QColor("#93949d"));
+        p.drawRoundedRect(QRectF(2,2,36,20),10,10);
+        p.setBrush(Qt::white);
+        p.drawEllipse(QRectF(isChecked()?20:4,4,16,16));
+        if (hasFocus()) {
+            p.setBrush(Qt::NoBrush);
+            p.setPen(QPen(QColor("#69abff"),1));
+            p.drawRoundedRect(QRectF(0.5,0.5,39,23),11,11);
+        }
+    }
+};
+
+void post(int id) {
+    if (!ui || !ui->shown) return;
+    ui->events.enqueue(id);
+    ui->loop.quit();
+}
+
+int add(QWidget *w, Kind kind, const char *caption = nullptr) {
+    if (!ui || serial == INT32_MAX) { delete w; return 0; }
+    const int id = ++serial;
+    w->setObjectName(QString::number(id));
+    ui->controls.insert(id, {w,kind});
+    if (caption) {
+        auto *row = new QFrame;
+        row->setProperty("row", true);
+        auto *layout = new QHBoxLayout(row);
+        layout->setContentsMargins(14,9,14,9);
+        auto *label = new QLabel(QString::fromUtf8(caption));
+        label->setTextFormat(Qt::PlainText);
+        label->setBuddy(w);
+        layout->addWidget(label,1);
+        w->setAccessibleName(label->text());
+        layout->addWidget(w);
+        ui->stack->addWidget(row);
+    } else ui->stack->addWidget(w);
+    return id;
+}
+Control get(int id) {
+    return ui ? ui->controls.value(id) : Control{};
+}
+int label(const char *text, const char *role) {
+    if (!ui || !text) return 0;
+    auto *w = new QLabel(QString::fromUtf8(text));
+    w->setTextFormat(Qt::PlainText);
+    w->setWordWrap(true);
+    w->setProperty("role",role);
+    return add(w,Kind::Text);
+}
+int button(const char *text, bool primary) {
+    if (!ui || !text) return 0;
+    auto *w = new QPushButton(QString::fromUtf8(text).replace("&","&&"));
+    if (primary) w->setProperty("role","primary");
+    int id = add(w,Kind::Button);
+    if (id) QObject::connect(w,&QPushButton::clicked,[id]{post(id);});
+    return id;
+}
+int field(const char *placeholder, bool secure, bool search) {
+    if (!ui || !placeholder) return 0;
+    auto *w = new QLineEdit;
+    w->setPlaceholderText(QString::fromUtf8(placeholder));
+    w->setAccessibleName(w->placeholderText());
+    w->setClearButtonEnabled(search);
+    if (secure) w->setEchoMode(QLineEdit::Password);
+    if (search) w->setProperty("role","search");
+    int id = add(w,Kind::Field);
+    if (id) QObject::connect(w,&QLineEdit::returnPressed,[id]{post(id);});
+    return id;
+}
+int check(const char *title, int state, bool toggle) {
+    if (!ui || !title) return 0;
+    QCheckBox *w = toggle ? new Switch : new QCheckBox(QString::fromUtf8(title).replace("&","&&"));
+    w->setChecked(state != 0);
+    int id = add(w,toggle ? Kind::Toggle : Kind::Check,toggle ? title : nullptr);
+    if (id) QObject::connect(w,&QCheckBox::clicked,[id]{post(id);});
+    return id;
+}
+QStringList choices(const char *items) {
+    auto list = QString::fromUtf8(items).split('|');
+    return list.contains(QString()) ? QStringList{} : list;
+}
+}
+
+uint32_t mer_version() { return 1; }
+
+int32_t mer_open(const char *title) {
+    if (ui || !title) return 0;
+    static int argc = 1;
+    static char name[] = "MerUI";
+    static char *argv[] = {name,nullptr};
+    if (!QCoreApplication::instance()) owned.reset(new QApplication(argc,argv));
+    if (!qobject_cast<QApplication *>(QCoreApplication::instance())) return 0;
+    ui = std::make_unique<Session>();
+    auto &win = ui->window;
+    win.setWindowTitle(QString::fromUtf8(title));
+    win.setAttribute(Qt::WA_QuitOnClose,false);
+    win.setObjectName("merui");
+    auto *outer = new QVBoxLayout(&win);
+    outer->setContentsMargins(0,0,0,0);
+    auto *scroll = new QScrollArea;
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidgetResizable(true);
+    auto *body = new QWidget;
+    body->setObjectName("body");
+    ui->stack = new QVBoxLayout(body);
+    ui->stack->setContentsMargins(26,24,26,24);
+    ui->stack->setSpacing(10);
+    ui->stack->setAlignment(Qt::AlignTop);
+    ui->stack->setSizeConstraint(QLayout::SetMinAndMaxSize);
+    scroll->setWidget(body);
+    outer->addWidget(scroll);
+    win.setMinimumWidth(380);
+    mer_theme(0);
+    return 1;
+}
+
+int32_t mer_theme(int32_t mode) {
+    if (!ui || mode < 0 || mode > 2) return 0;
+    bool dark = mode == 2 || (mode == 0 && qApp->palette().color(QPalette::Window).lightness() < 128);
+    const QString css = QString(R"(
+        QWidget { color:%1; font-size:14px; }
+        QWidget#merui, QWidget#body, QScrollArea { background:%2; }
+        QFrame[row=true], QLineEdit, QComboBox, QPushButton { background:%3; border:1px solid %4; border-radius:9px; }
+        QLabel { background:transparent; border:none; }
+        QLabel[role=heading] { font-size:25px; font-weight:600; }
+        QLabel[role=caption] { color:%5; }
+        QLabel[role=section] { font-weight:600; padding-top:10px; }
+        QPushButton, QLineEdit, QComboBox { padding:7px 12px; min-height:19px; }
+        QComboBox { min-width:128px; }
+        QComboBox QAbstractItemView { background:%3; selection-background-color:#087cf0; selection-color:white; }
+        QLineEdit[role=search] { border-radius:16px; }
+        QPushButton:hover { border-color:#438def; }
+        QPushButton[role=primary] { background:#066ad6; border-color:#066ad6; color:white; font-weight:600; }
+        QPushButton[role=primary]:hover { background:#005ec2; }
+        QPushButton:disabled { background:%4; color:%5; border-color:%4; }
+        QPushButton:focus, QLineEdit:focus, QComboBox:focus { border-color:#438def; }
+        QProgressBar { background:%4; border:0; border-radius:3px; max-height:6px; }
+        QProgressBar::chunk { background:#087cf0; border-radius:3px; }
+        QSlider::groove:horizontal { height:4px; border-radius:2px; background:%4; }
+        QSlider::sub-page:horizontal { background:#087cf0; }
+        QSlider::handle:horizontal { background:white; border:1px solid #aaaaaf; width:16px; margin:-7px 0; border-radius:8px; }
+        QTabBar::tab { background:%4; padding:6px 12px; border-radius:7px; }
+        QTabBar::tab:selected { background:%3; border:1px solid %4; }
+    )").arg(dark?"#f1f1f4":"#1c1c20",dark?"#232326":"#f3f3f7",dark?"#343438":"#ffffff",
+            dark?"#4b4b50":"#dedee5",dark?"#bdbdc7":"#62626b");
+    ui->window.setStyleSheet(css);
+    return 1;
+}
+int32_t mer_heading(const char *s) { return label(s,"heading"); }
+int32_t mer_label(const char *s) { return label(s,"caption"); }
+int32_t mer_section(const char *s) { return label(s,"section"); }
+int32_t mer_input(const char *s) { return field(s,false,false); }
+int32_t mer_password(const char *s) { return field(s,true,false); }
+int32_t mer_search(const char *s) { return field(s,false,true); }
+int32_t mer_button(const char *s) { return button(s,true); }
+int32_t mer_secondary(const char *s) { return button(s,false); }
+int32_t mer_toggle(const char *s,int32_t on) { return check(s,on,true); }
+int32_t mer_check(const char *s,int32_t on) { return check(s,on,false); }
+int32_t mer_slider(const char *title,int32_t percent) {
+    if (!ui || !title || percent<0 || percent>100) return 0;
+    auto *w = new QSlider(Qt::Horizontal);
+    w->setMinimumWidth(164);
+    w->setRange(0,100);
+    w->setValue(percent);
+    w->setTracking(false);
+    int id = add(w,Kind::Slider,title);
+    if (id) QObject::connect(w,&QSlider::valueChanged,[id]{post(id);});
+    return id;
+}
+int32_t mer_progress(int32_t percent) {
+    if (!ui || percent<0 || percent>100) return 0;
+    auto *w = new QProgressBar;
+    w->setTextVisible(false);
+    w->setValue(percent);
+    return add(w,Kind::Progress);
+}
+int32_t mer_divider() {
+    if (!ui) return 0;
+    auto *w = new QFrame;
+    w->setFrameShape(QFrame::HLine);
+    return add(w,Kind::Rule);
+}
+int32_t mer_select(const char *title,const char *items,int32_t index) {
+    auto list = choices(items);
+    if (!ui || !title || index<0 || index>=list.size()) return 0;
+    auto *w = new QComboBox;
+    w->addItems(list);
+    w->setCurrentIndex(index);
+    int id = add(w,Kind::Select,title);
+    if (id) QObject::connect(w,&QComboBox::activated,[id]{post(id);});
+    return id;
+}
+int32_t mer_segments(const char *items,int32_t index) {
+    auto list = choices(items);
+    if (!ui || index<0 || index>=list.size()) return 0;
+    auto *w = new QTabBar;
+    w->setDrawBase(false);
+    w->setExpanding(true);
+    for (auto item : list) w->addTab(item.replace("&","&&"));
+    w->setCurrentIndex(index);
+    int id = add(w,Kind::Segments);
+    if (id) QObject::connect(w,&QTabBar::currentChanged,[id]{post(id);});
+    return id;
+}
+int32_t mer_value(int32_t id) {
+    auto [w,k] = get(id);
+    if (!w) return -1;
+    switch(k) {
+        case Kind::Toggle: case Kind::Check: return static_cast<QCheckBox*>(w)->isChecked();
+        case Kind::Slider: return static_cast<QSlider*>(w)->value();
+        case Kind::Progress: return static_cast<QProgressBar*>(w)->value();
+        case Kind::Select: return static_cast<QComboBox*>(w)->currentIndex();
+        case Kind::Segments: return static_cast<QTabBar*>(w)->currentIndex();
+        default: return -1;
+    }
+}
+int32_t mer_set_value(int32_t id,int32_t value) {
+    auto [w,k] = get(id);
+    if (!w || value<0) return 0;
+    QSignalBlocker guard(w);
+    switch(k) {
+        case Kind::Toggle: case Kind::Check:
+            if (value>1) return 0;
+            static_cast<QCheckBox*>(w)->setChecked(value); break;
+        case Kind::Slider:
+            if (value>100) return 0;
+            static_cast<QSlider*>(w)->setValue(value); break;
+        case Kind::Progress:
+            if (value>100) return 0;
+            static_cast<QProgressBar*>(w)->setValue(value); break;
+        case Kind::Select:
+            if (value>=static_cast<QComboBox*>(w)->count()) return 0;
+            static_cast<QComboBox*>(w)->setCurrentIndex(value); break;
+        case Kind::Segments:
+            if (value>=static_cast<QTabBar*>(w)->count()) return 0;
+            static_cast<QTabBar*>(w)->setCurrentIndex(value); break;
+        default: return 0;
+    }
+    return 1;
+}
+int32_t mer_checked(int32_t id) {
+    auto k = get(id).kind;
+    return (k==Kind::Toggle || k==Kind::Check) && mer_value(id)==1;
+}
+int32_t mer_set_progress(int32_t id,int32_t percent) {
+    return get(id).kind==Kind::Progress && mer_set_value(id,percent);
+}
+int32_t mer_set_text(int32_t id,const char *text) {
+    auto [w,k] = get(id);
+    if (!w || !text) return 0;
+    auto s = QString::fromUtf8(text);
+    if (k==Kind::Text) static_cast<QLabel*>(w)->setText(s);
+    else if (k==Kind::Field) static_cast<QLineEdit*>(w)->setText(s);
+    else if (k==Kind::Button || k==Kind::Check) static_cast<QAbstractButton*>(w)->setText(s.replace("&","&&"));
+    else return 0;
+    return 1;
+}
+int32_t mer_read(int32_t id,char *out,size_t cap) {
+    auto [w,k] = get(id);
+    if (!w || k!=Kind::Field) return -1;
+    auto data = static_cast<QLineEdit*>(w)->text().toUtf8();
+    if (out && cap>size_t(data.size())) std::memcpy(out,data.constData(),data.size()+1);
+    return int32_t(data.size());
+}
+int32_t mer_enable(int32_t id,int32_t enabled) {
+    auto [w,k] = get(id);
+    if (!w || k==Kind::Text || k==Kind::Progress || k==Kind::Rule) return 0;
+    w->setEnabled(enabled!=0);
+    return 1;
+}
+int32_t mer_next() {
+    if (!ui) return 0;
+    if (!ui->shown) {
+        ui->shown = true;
+        ui->window.ensurePolished();
+        ui->window.resize(496,qMin(ui->stack->sizeHint().height()+8,
+            ui->window.screen()->availableGeometry().height()-96));
+        ui->window.show();
+    }
+    while (ui->window.isVisible() && ui->events.isEmpty()) {
+        QTimer timer;
+        QObject::connect(&timer,&QTimer::timeout,&ui->loop,&QEventLoop::quit);
+        timer.start(100);
+        ui->loop.exec();
+    }
+    return ui->window.isVisible() ? ui->events.dequeue() : 0;
+}
+void mer_close() { ui.reset(); }

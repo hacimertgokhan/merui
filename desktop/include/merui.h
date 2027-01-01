@@ -1,5 +1,6 @@
 #ifndef MERUI_H
 #define MERUI_H
+#include <stddef.h>
 #include <stdint.h>
 #ifdef __cplusplus
 extern "C" {
@@ -16,6 +17,24 @@ int32_t mer_button(const char *title);
 int32_t mer_check(const char *title, int32_t checked);
 int32_t mer_progress(int32_t percent);
 int32_t mer_divider(void);
+/* Choice labels are separated by |. Selection indices start at zero.
+   Slider values are 0..100. Themes: 0 system, 1 light, 2 dark.
+   mer_value returns -1 for an invalid or unsupported handle.
+   mer_read returns UTF-8 byte count excluding NUL or -1 on failure.
+   Only a buffer larger than the result receives a NUL-terminated copy. */
+int32_t mer_read(int32_t id, char *buffer, size_t capacity);
+int32_t mer_section(const char *title);
+int32_t mer_secondary(const char *title);
+int32_t mer_input(const char *placeholder);
+int32_t mer_search(const char *placeholder);
+int32_t mer_password(const char *placeholder);
+int32_t mer_toggle(const char *title, int32_t on);
+int32_t mer_slider(const char *title, int32_t percent);
+int32_t mer_select(const char *title, const char *items, int32_t index);
+int32_t mer_segments(const char *items, int32_t index);
+int32_t mer_value(int32_t id);
+int32_t mer_set_value(int32_t id, int32_t value);
+int32_t mer_theme(int32_t mode);
 int32_t mer_next(void);
 int32_t mer_checked(int32_t id);
 int32_t mer_set_text(int32_t id, const char *text);

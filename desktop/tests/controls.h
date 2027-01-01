@@ -1,0 +1,39 @@
+#ifndef MERUI_TEST_CONTROLS_H
+#define MERUI_TEST_CONTROLS_H
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include "merui.h"
+#define VERIFY(expr) do { if (!(expr)) { fprintf(stderr,"Failed at %d: %s\n",__LINE__,#expr); abort(); } } while (0)
+static void controls(void) {
+    VERIFY(mer_open("Control contract"));
+    VERIFY(!mer_open("Duplicate"));
+    VERIFY(mer_theme(1) && mer_theme(2) && mer_theme(0) && !mer_theme(3));
+    VERIFY(mer_heading("Preferences") && mer_label("Local settings"));
+    VERIFY(mer_section("Profile") && mer_divider());
+    int field = mer_input("Name");
+    const char *name = "G\303\266khan";
+    VERIFY(field && mer_set_text(field,name));
+    char buffer[32] = "safe";
+    VERIFY(mer_read(field,NULL,0)==(int)strlen(name));
+    VERIFY(mer_read(field,buffer,strlen(name))==(int)strlen(name) && !strcmp(buffer,"safe"));
+    VERIFY(mer_read(field,buffer,sizeof buffer)==(int)strlen(name) && !strcmp(buffer,name));
+    VERIFY(mer_search("Search") && mer_password("Password") && mer_secondary("Cancel"));
+    int level = mer_slider("Volume",55);
+    int choice = mer_select("Device","Internal|External",1);
+    int mode = mer_segments("System|Light|Dark",0);
+    int on = mer_toggle("Sound",1);
+    VERIFY(mer_checked(on) && mer_set_value(on,0) && !mer_checked(on));
+    VERIFY(!mer_set_value(on,2) && mer_check("Other",0));
+    VERIFY(mer_value(level)==55 && !mer_set_value(level,101));
+    VERIFY(mer_set_value(level,0) && mer_value(level)==0);
+    VERIFY(mer_value(choice)==1 && !mer_set_value(choice,2));
+    VERIFY(!mer_segments("One||Two",0) && !mer_select("A","B",1));
+    VERIFY(mer_set_value(mode,2) && mer_value(mode)==2);
+    VERIFY(mer_read(level,NULL,0)==-1 && mer_value(field)==-1);
+    VERIFY(mer_set_progress(mer_progress(0),100) && !mer_set_progress(level,20));
+    VERIFY(mer_enable(field,0) && mer_enable(field,1));
+    mer_close();
+    VERIFY(!mer_enable(level,1));
+}
+#endif

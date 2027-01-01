@@ -5,6 +5,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../bindings/MerUI.cs" />
-    <None Include="../../build/libmerui.dylib" Link="libmerui.dylib" CopyToOutputDirectory="PreserveNewest" />
+    <None Condition="$([MSBuild]::IsOSPlatform('OSX'))" Include="../../build/libmerui.dylib" Link="libmerui.dylib" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
