@@ -1,0 +1,55 @@
+namespace preferences
+
+pub fn main() -> u8 {
+    provide { merui.Desktop } {
+        if merui.Desktop.open(c"MerUI") == 0 { return 1 }
+        defer merui.Desktop.close()
+
+        let _heading = merui.Desktop.heading(c"Workspace")
+        let status = merui.Desktop.label(c"Customize the way your editor looks and feels.")
+        let _appearance = merui.Desktop.section(c"Appearance")
+        let theme = merui.Desktop.segments(c"System|Light|Dark", 0)
+        let size = merui.Desktop.select(c"Text size", c"Small|Medium|Large", 1)
+        let zoom = merui.Desktop.slider(c"Zoom level", 65)
+        let _editing = merui.Desktop.section(c"Editing")
+        let lines = merui.Desktop.toggle(c"Show line numbers", 1)
+        let wrap = merui.Desktop.toggle(c"Wrap long lines", 0)
+        let _divider = merui.Desktop.divider()
+        let reset = merui.Desktop.secondary(c"Restore defaults")
+        let apply = merui.Desktop.button(c"Review settings")
+
+        loop {
+            let event = merui.Desktop.next()
+            if event == 0 { break }
+            if event == reset {
+                let _mode = merui.Desktop.set_value(theme, 0)
+                let _text = merui.Desktop.set_value(size, 1)
+                let _level = merui.Desktop.set_value(zoom, 65)
+                let _numbers = merui.Desktop.set_value(lines, 1)
+                let _wrap = merui.Desktop.set_value(wrap, 0)
+                let _reset = merui.Desktop.theme(0)
+                let _message = merui.Desktop.set_text(status, c"Default settings restored.")
+            } else if event == apply {
+                let size_name = match merui.Desktop.value(size) {
+                    0 => "Small"
+                    1 => "Medium"
+                    _ => "Large"
+                }
+                let amount = merui.Desktop.value(zoom)
+                let numbering = if merui.Desktop.checked(lines) == 1 { "on" } else { "off" }
+                let wrapping = if merui.Desktop.checked(wrap) == 1 { "on" } else { "off" }
+                let summary = "$size_name · Zoom $amount% · Line numbers $numbering · Wrap $wrapping"
+                provide { std.mem.Arena } {
+                    let text = std.ffi.CStr.from_str(summary) ?? c"Settings reviewed."
+                    let _message = merui.Desktop.set_text(status, text)
+                }
+            } else {
+                if event == theme {
+                    let _mode = merui.Desktop.theme(merui.Desktop.value(theme))
+                }
+                let _message = merui.Desktop.set_text(status, c"Review your changes or restore the defaults.")
+            }
+        }
+        0
+    }
+}

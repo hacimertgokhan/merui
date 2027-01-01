@@ -63,6 +63,7 @@ jobs:
           cp build/libmerui.so blood/lib/
           export LD_LIBRARY_PATH="$PWD/blood/lib" PATH="$PWD/build/compiler:$PATH"
           blood check && blood test && blood build checklist.main -o build/checklist
+          blood build preferences.main -o build/preferences
       - name: Blood on Windows
         if: runner.os == 'Windows'
         run: |
@@ -74,3 +75,5 @@ jobs:
           $bin=(Get-ChildItem build/compiler -Recurse -Filter blood.exe | Select-Object -First 1).DirectoryName
           $env:PATH="$bin;$pwd/build/Release;$env:PATH"
           blood check && blood test && blood build checklist.main -o build/Release/checklist.exe
+          if ($LASTEXITCODE -ne 0) { throw "Blood build failed" }
+          blood build preferences.main -o build/Release/preferences.exe

@@ -19,6 +19,7 @@ build/libmerui.dylib: build/merui.o
 
 blood: $(NATIVE)
 	blood check && blood lint && blood build checklist.main -o build/blood-demo
+	blood build preferences.main -o build/preferences
 
 build/c-demo: examples/c/main.c $(NATIVE)
 	clang -std=c11 $(CFLAGS) $< $(LINK) -o $@

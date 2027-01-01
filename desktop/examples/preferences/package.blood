@@ -1,0 +1,5 @@
+Package {
+    name: "preferences"
+    entry: "preferences.main"
+    deps: [Dep { name: "merui", allow_ffi: true }]
+}

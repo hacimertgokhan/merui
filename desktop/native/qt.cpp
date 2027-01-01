@@ -7,7 +7,11 @@
 namespace {
 enum class Kind { Text, Button, Check, Toggle, Field, Progress, Slider, Select, Segments, Rule };
 struct Control { QWidget *widget; Kind kind; };
-struct Session {
+struct Session final : QObject {
+    bool eventFilter(QObject *object, QEvent *event) override {
+        if (object == &window && event->type() == QEvent::Hide) loop.quit();
+        return false;
+    }
     QWidget window;
     QVBoxLayout *stack = nullptr;
     QHash<int, Control> controls;
@@ -15,7 +19,7 @@ struct Session {
     QEventLoop loop;
     bool shown = false;
 };
-std::unique_ptr<QApplication> owned;
+
 std::unique_ptr<Session> ui;
 int serial = 0;
 
@@ -105,6 +109,7 @@ int check(const char *title, int state, bool toggle) {
     return id;
 }
 QStringList choices(const char *items) {
+    if (!items) return {};
     auto list = QString::fromUtf8(items).split('|');
     return list.contains(QString()) ? QStringList{} : list;
 }
@@ -117,10 +122,15 @@ int32_t mer_open(const char *title) {
     static int argc = 1;
     static char name[] = "MerUI";
     static char *argv[] = {name,nullptr};
-    if (!QCoreApplication::instance()) owned.reset(new QApplication(argc,argv));
+    // Construct after Qt initialization starts, so the app dies before Qt globals.
+    if (!QCoreApplication::instance()) {
+        static QApplication application(argc,argv);
+        std::atexit([] { ui.reset(); });
+    }
     if (!qobject_cast<QApplication *>(QCoreApplication::instance())) return 0;
     ui = std::make_unique<Session>();
     auto &win = ui->window;
+    win.installEventFilter(ui.get());
     win.setWindowTitle(QString::fromUtf8(title));
     win.setAttribute(Qt::WA_QuitOnClose,false);
     win.setObjectName("merui");
@@ -307,9 +317,6 @@ int32_t mer_next() {
         ui->window.show();
     }
     while (ui->window.isVisible() && ui->events.isEmpty()) {
-        QTimer timer;
-        QObject::connect(&timer,&QTimer::timeout,&ui->loop,&QEventLoop::quit);
-        timer.start(100);
         ui->loop.exec();
     }
     return ui->window.isVisible() ? ui->events.dequeue() : 0;

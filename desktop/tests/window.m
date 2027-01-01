@@ -1,3 +1,4 @@
+#include "controls.h"
 #import <AppKit/AppKit.h>
 #import "merui.h"
 #include <assert.h>
@@ -22,6 +23,7 @@ int main(void) {
     @autoreleasepool {
         setbuf(stdout, NULL);
         alarm(15);
+        controls();
         assert(mer_open("MerUI test"));
         assert(!mer_open("Second"));
         assert(mer_heading("Release checklist"));
