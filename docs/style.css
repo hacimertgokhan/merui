@@ -2273,3 +2273,290 @@ dialog::backdrop {
     display: none;
   }
 }
+
+/* Command search and navigation */
+.commandTrigger {
+  width: min(230px, 100%);
+  gap: 10px;
+  padding: 9px 12px;
+}
+.commandTrigger svg,
+.fileChoice svg,
+.finished svg {
+  color: var(--accent);
+}
+.commandTrigger kbd {
+  color: var(--sub);
+  white-space: nowrap;
+}
+.commands {
+  margin: clamp(24px, 20vh, 185px) auto;
+  max-height: 80dvh;
+  width: min(460px, 92vw);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  box-shadow:
+    0 26px 90px #1012224d,
+    0 3px 15px #10122220;
+}
+.commandSearch,
+.commands [role="option"],
+.trail,
+.pager,
+.fileChoice,
+.loadExample,
+.syncWheel,
+.finished {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.commandSearch {
+  border-bottom: 1px solid var(--rule);
+  padding: 14px 16px;
+  color: var(--sub);
+}
+.commandSearch input[type="text"] {
+  background: none;
+  border: none;
+  outline: none;
+  font-size: 16px;
+  flex: 1;
+  color: var(--text);
+  padding: 3px 0;
+  box-shadow: none;
+}
+.commandSearch button {
+  font-size: 12px;
+  border: 1px solid var(--rule);
+  padding: 3px 6px;
+  background: var(--panel);
+  border-radius: 5px;
+}
+.commands [role="listbox"] {
+  padding: 7px;
+  max-height: 48dvh;
+  overflow: auto;
+}
+.commands [role="option"] {
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.commands [role="option"] svg {
+  color: var(--accent);
+}
+.commands [aria-selected="true"] {
+  background: var(--selected);
+  color: var(--accent);
+  font-weight: 550;
+}
+.commands [aria-selected="true"]::after {
+  content: "↵";
+  margin-left: auto;
+  font-size: 17px;
+  line-height: 1;
+}
+.commands footer {
+  padding: 11px 17px;
+  margin: 0;
+  font-size: 12px;
+  justify-content: space-between;
+  background: var(--panel);
+}
+.commands p {
+  font-size: 14px;
+  text-align: center;
+  color: var(--sub);
+  margin: 10px 0 28px;
+}
+.trail,
+.pager,
+.loadExample,
+.fileChoice {
+  justify-content: center;
+  max-width: 100%;
+  font-size: 13px;
+}
+.trail {
+  gap: 2px;
+}
+.trail svg {
+  width: 12px;
+  color: var(--dim);
+}
+.trail button {
+  color: var(--accent);
+  border-radius: 7px;
+  padding: 6px;
+}
+.trail button:hover {
+  background: var(--hover);
+}
+.trail [aria-current="location"] {
+  color: var(--text);
+  font-weight: 600;
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+.pager {
+  gap: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.pager .quiet {
+  padding: 7px 12px;
+}
+.pager button:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+.pager span {
+  color: var(--sub);
+  white-space: nowrap;
+}
+.pager b {
+  color: var(--text);
+  display: inline-block;
+}
+.fileChoice {
+  flex-direction: column;
+}
+.fileChoice output {
+  color: var(--sub);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+/* Loading previews */
+.loadExample {
+  width: 100%;
+  min-height: 68px;
+}
+.ghostLines {
+  display: grid;
+  width: 100%;
+  gap: 10px;
+}
+.ghostLines i {
+  border-radius: 10px;
+  background: var(--track);
+  height: 11px;
+  overflow: hidden;
+}
+.ghostLines i:nth-child(odd) {
+  width: 81%;
+}
+.ghostLines i:first-child {
+  width: 62%;
+}
+.ghostLines i::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: linear-gradient(
+    100deg,
+    transparent 18%,
+    var(--raised) 50%,
+    transparent 82%
+  );
+  opacity: 0.64;
+}
+.syncWheel i {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: conic-gradient(transparent, var(--dim));
+  mask:
+    repeating-conic-gradient(#000 0 16deg, transparent 16deg 30deg),
+    radial-gradient(transparent 39%, #000 42%);
+  mask-composite: intersect;
+}
+.finished svg {
+  background: var(--selected);
+  border-radius: 50%;
+  padding: 3px;
+  width: 23px;
+  height: 23px;
+}
+.loadToggle {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--accent);
+}
+.mini .loadExample {
+  max-width: 198px;
+}
+.mini .commandTrigger {
+  max-width: 175px;
+  font-size: 12px;
+}
+.mini .trail button {
+  font-size: 12px;
+  padding: 4px;
+}
+@keyframes sweepLoading {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes turnLoading {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ghostLines i::after {
+    animation: sweepLoading 1.55s ease-in-out infinite;
+  }
+  .syncWheel i {
+    animation: turnLoading 1s steps(12) infinite;
+  }
+  .loadExample > div:not([hidden]) {
+    animation: appear 0.19s ease-out;
+  }
+  .trail button,
+  .commands [role="option"] {
+    transition:
+      color 0.12s ease,
+      background-color 0.12s ease;
+  }
+}
+@media (max-width: 640px) {
+  .mini .commandTrigger {
+    padding: 6px;
+    gap: 5px;
+    justify-content: center;
+  }
+  .mini .commandTrigger kbd {
+    display: none;
+  }
+  .mini .trail button {
+    font-size: 10px;
+    padding: 1px;
+  }
+  .mini .trail,
+  .mini .pager {
+    gap: 3px;
+  }
+  .mini .trail svg {
+    width: 7px;
+  }
+  .mini .pager .quiet {
+    padding: 4px;
+  }
+  .mini .fileChoice .quiet,
+  .mini .syncWheel {
+    font-size: 11px;
+    white-space: nowrap;
+    padding: 6px;
+  }
+  #stage:has(.trail) {
+    padding-inline: 8px;
+  }
+}

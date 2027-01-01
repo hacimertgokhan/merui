@@ -9,6 +9,13 @@ const $ = (id) => document.getElementById(id);
 const repo = "https://github.com/hacimertgokhan/merui";
 const root = repo + "/blob/main/desktop/";
 const icons = {
+  command_palette:
+    "M9 9h6v6H9zM9 9H6a3 3 0 1 1 3-3zm6 0V6a3 3 0 1 1 3 3zm0 6h3a3 3 0 1 1-3 3zm-6 0v3a3 3 0 1 1-3-3z",
+  breadcrumb: "M3 9h5v6H3zm8-1 4 4-4 4m6-8 4 4-4 4",
+  pagination: "M6 8l-4 4 4 4m12-8 4 4-4 4M10 6h4v12h-4z",
+  file_picker: "M3 6h7l2 2h9v12H3zM12 17v-6m-3 3 3-3 3 3",
+  skeleton: "M3 5h11v2H3zm0 6h18v2H3zm0 6h14v2H3z",
+  spinner: "M12 2v4m7-1-3 3m6 4h-4m1 7-3-3m-4 6v-4m-7 1 3-3m-6-4h4M5 5l3 3",
   color_picker:
     "M12 3C7 3 3 7 3 12s4 9 9 9c3 0 3-3 2-4s0-3 2-3h2c5 0 3-11-6-11ZM7 12h.5M10 8h.5M15 8h.5",
   time_picker: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l4 2",
@@ -209,7 +216,10 @@ document.querySelector(".skip").onclick = (e) => {
 document.onkeydown = (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
-    find();
+    if (document.querySelector("dialog[open]")) return;
+    const trigger = document.querySelector("#stage .commandTrigger");
+    if (trigger) trigger.click();
+    else find();
   }
   if (e.key === "Escape" && document.body.classList.contains("open")) {
     drawer(false);
@@ -352,7 +362,7 @@ const variants = {
   ],
   detail: [
     ["Backup", "Last backup", "Today, 9:41 AM"],
-    ["Version", "App version", "0.6.0"],
+    ["Version", "App version", "0.7.0"],
     ["Plan", "Subscription", "Studio"],
   ],
 };
@@ -408,6 +418,38 @@ function pathList(items, index, mini) {
 function controlMarkup(p, mini = false) {
   const [s, x, y] = p.args;
   switch (p.id) {
+    case "command_palette": {
+      const shortcut = /Mac|iPhone|iPad/.test(navigator.platform)
+        ? "⌘ K"
+        : "Ctrl K";
+      return (
+        `<button class="commandTrigger quiet">${icon("search")}${s}<kbd>${shortcut}</kbd></button>` +
+        (mini
+          ? ""
+          : `<dialog class="commands" aria-label="Command palette"><div class="commandSearch">${icon("search")}<input autofocus type="text" role="combobox" aria-label="Search commands" aria-expanded="true" aria-controls="commandList" aria-autocomplete="list" placeholder="Search commands" autocomplete="off"><button aria-label="Close palette">Esc</button></div><div id="commandList" role="listbox" aria-label="Commands"></div><p hidden>No matching commands</p><footer><span>↑ ↓ &nbsp; Navigate</span><span>↵ &nbsp; Run command</span></footer></dialog>`)
+      );
+    }
+    case "breadcrumb":
+      return `<div class="trail" role="group" aria-label="Location">${s
+        .split("|")
+        .map(
+          (text, i) =>
+            (i ? icon("right") : "") +
+            `<button aria-current="${i === x ? "location" : "false"}">${text}</button>`,
+        )
+        .join("")}</div>`;
+    case "pagination":
+      return `<div class="pager"><button class="quiet" aria-label="Previous page">${icon("previous")}</button><span><b>${x}</b> of ${s}</span><button class="quiet" aria-label="Next page">${icon("right")}</button></div>`;
+    case "file_picker":
+      return `<div class="fileChoice"><button class="quiet">${icon("folder")}${s}</button>${mini ? "" : '<input type="file" hidden><output>No file selected</output>'}</div>`;
+    case "skeleton":
+    case "spinner": {
+      const skeleton = p.id === "skeleton";
+      const pending = skeleton
+        ? `<div class="ghostLines" role="status" aria-label="Loading">${"<i></i>".repeat(s)}</div>`
+        : `<div class="syncWheel" role="status"><i></i>${s}</div>`;
+      return `<div class="loadExample">${pending}${mini ? "" : `<div class="finished" hidden>${icon("tick")}${skeleton ? "Document ready" : "Files synced"}</div>`}</div>`;
+    }
     case "color_picker": {
       const hex = "#" + x.toString(16).padStart(6, "0");
       return `<div class="paintPanel">${mini ? "" : `<label>${s}<output>${hex.toUpperCase()}</output><input type="color" value="${hex}" aria-label="Custom color"></label>`}<div>${swatches.map((c) => `<button style="--chip:${c}" data-hex="${c}" aria-pressed="${c === hex}" aria-label="${c}"></button>`).join("")}</div></div>`;
@@ -686,7 +728,147 @@ function preview() {
     return;
   }
   const field = stage.querySelector("input,select,button");
+  const buttons = [...stage.querySelectorAll("button")];
   switch (p.id) {
+    case "command_palette": {
+      const panel = stage.querySelector("dialog"),
+        search = panel.querySelector("input"),
+        list = panel.querySelector('[role="listbox"]');
+      const commands = a[1].split("|");
+      const symbols = ["newFile", "file", "folder", "up", "slider"];
+      let results = [],
+        cursor = 0;
+      function mark(index) {
+        cursor = index;
+        for (const [i, row] of [...list.children].entries())
+          row.setAttribute("aria-selected", i === cursor);
+        if (list.children[cursor]) {
+          search.setAttribute(
+            "aria-activedescendant",
+            list.children[cursor].id,
+          );
+          list.children[cursor].scrollIntoView({ block: "nearest" });
+        } else search.removeAttribute("aria-activedescendant");
+      }
+      function run(index) {
+        const command = results[index];
+        if (command === undefined) return;
+        panel.close();
+        change(commands[command] + " · " + command);
+      }
+      function filterCommands() {
+        const query = search.value.trim().toLowerCase();
+        results = commands
+          .map((_, i) => i)
+          .filter((i) => commands[i].toLowerCase().includes(query));
+        list.replaceChildren();
+        panel.querySelector("p").hidden = results.length > 0;
+        results.forEach((id, i) => {
+          const row = document.createElement("div");
+          row.setAttribute("role", "option");
+          row.id = "command-" + id;
+          row.innerHTML = icon(symbols[id]) + escapeHtml(commands[id]);
+          row.onmousemove = () => {
+            if (i !== cursor) mark(i);
+          };
+          row.onmousedown = (e) => e.preventDefault();
+          row.onclick = () => run(i);
+          list.append(row);
+        });
+        mark(0);
+      }
+      field.onclick = () => {
+        search.value = "";
+        panel.showModal();
+        filterCommands();
+        search.focus();
+      };
+      panel.querySelector("button").onclick = () => panel.close();
+      search.oninput = filterCommands;
+      search.onkeydown = (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          run(cursor);
+        }
+        if (results.length && ["ArrowUp", "ArrowDown"].includes(e.key)) {
+          e.preventDefault();
+          mark(
+            (cursor + results.length + (e.key === "ArrowUp" ? -1 : 1)) %
+              results.length,
+          );
+        }
+      };
+      break;
+    }
+    case "breadcrumb": {
+      function choose(index) {
+        a[1] = index;
+        buttons.forEach((button, i) =>
+          button.setAttribute(
+            "aria-current",
+            i === index ? "location" : "false",
+          ),
+        );
+        change(buttons[index].textContent + " · " + index);
+      }
+      buttons.forEach((button, i) => (button.onclick = () => choose(i)));
+      choose(a[1]);
+      break;
+    }
+    case "pagination": {
+      const number = stage.querySelector("b");
+      const go = (delta) => {
+        a[1] = Math.min(a[0], Math.max(1, a[1] + delta));
+        buttons[0].disabled = a[1] === 1;
+        buttons[1].disabled = a[1] === a[0];
+        number.textContent = a[1];
+        if (delta && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+          number.animate(
+            [
+              { transform: "translateX(" + delta * 6 + "px)", opacity: 0.25 },
+              { transform: "none", opacity: 1 },
+            ],
+            { duration: 160 },
+          );
+        change("Page " + a[1]);
+      };
+      buttons[0].onclick = () => go(-1);
+      buttons[1].onclick = () => go(1);
+      go(0);
+      break;
+    }
+    case "file_picker": {
+      const input = stage.querySelector("input"),
+        out = stage.querySelector("output");
+      field.onclick = () => input.click();
+      input.onchange = () => {
+        if (input.files.length) {
+          out.textContent = input.files[0].name;
+          change("File selected");
+        }
+      };
+      break;
+    }
+    case "skeleton":
+    case "spinner": {
+      const pending = stage.querySelector('[role="status"]'),
+        done = stage.querySelector(".finished");
+      const toggle = document.createElement("button");
+      toggle.className = "loadToggle";
+      $("extra").append(toggle);
+      function paintLoading() {
+        pending.hidden = !a[1];
+        done.hidden = !!a[1];
+        toggle.textContent = a[1] ? "Finish" : "Restart";
+        change(a[1] ? "Loading" : "Complete");
+      }
+      toggle.onclick = () => {
+        a[1] = 1 - a[1];
+        paintLoading();
+      };
+      paintLoading();
+      break;
+    }
     case "color_picker": {
       const colors = stage.querySelectorAll("[data-hex]");
       field.oninput = () => {
@@ -1268,7 +1450,7 @@ function render() {
           icon("left") +
           pages[i - 1].name +
           "</a>"
-        : "<span>MerUI 0.6.0</span>") +
+        : "<span>MerUI 0.7.0</span>") +
       (i < pages.length - 1
         ? '<a href="#' +
           pages[i + 1].id +

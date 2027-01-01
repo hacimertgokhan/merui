@@ -10,7 +10,7 @@ const bindings = [
   "include/merui.hpp",
   "bindings/MerUI.cs",
 ];
-assert.equal(new Set(controls.map((item) => item.id)).size, 39);
+assert.equal(new Set(controls.map((item) => item.id)).size, 45);
 assert.equal(languages.length, 5);
 for (const [index, language] of languages.entries()) {
   const declarations = fs.readFileSync("desktop/" + bindings[index], "utf8");
@@ -33,7 +33,7 @@ for (const [index, language] of languages.entries()) {
     }
   }
 }
-console.log("39 controls and 5 language bindings checked.");
+console.log("45 controls and 5 language bindings checked.");
 const card = controls.find((item) => item.id === "card");
 for (const language of languages) {
   for (const style of [0, 1, 2]) {
@@ -78,5 +78,23 @@ for (const [id, value] of [
     const text = example(item, language, true, args);
     assert.ok(text.includes(", " + value + ")"));
     assert.match(text, /value\(control\)/i);
+  }
+}
+for (const language of languages) {
+  for (const id of [
+    "spinner",
+    "skeleton",
+    "file_picker",
+    "command_palette",
+    "breadcrumb",
+    "pagination",
+  ]) {
+    const item = controls.find((control) => control.id === id);
+    const program = example(item, language, true);
+    if (id === "file_picker") assert.match(program, /read\(control/i);
+    else if (id === "spinner" || id === "skeleton") {
+      assert.match(program, /set_?value\(control, 1 - /i);
+      assert.match(program, /== loading_?button/i);
+    } else assert.match(program, /value\(control\)/i);
   }
 }

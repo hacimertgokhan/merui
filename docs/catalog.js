@@ -1,6 +1,57 @@
 // Shared by the documentation and snippet checks. Argument order follows merui.h.
 const controls = [
   [
+    "command_palette",
+    "Command Palette",
+    "Actions",
+    "Find a command by name and run it without leaving the keyboard.",
+    [
+      "Commands",
+      "New document|Open document|Open folder|Export PDF|Show settings",
+    ],
+    "Press Command-K or Ctrl-K on this page to open the palette. Filter the list, move with the arrow keys and press Enter. Escape cancels. The result is the original zero-based command index, starting at −1. The demo reports your choice without performing the action.",
+  ],
+  [
+    "breadcrumb",
+    "Breadcrumb",
+    "Navigation",
+    "Select a location along a path.",
+    ["Library|Design|Icons", 2],
+    "Separate levels with pipes. The active segment uses a zero-based index. The path stays visible so you can move between levels.",
+  ],
+  [
+    "pagination",
+    "Pagination",
+    "Navigation",
+    "Move one page at a time through a collection.",
+    [8, 3],
+    "Pass the total page count first, then the current page. Pages start at 1. Previous and Next stop at the first and last pages.",
+  ],
+  [
+    "file_picker",
+    "File Picker",
+    "Actions",
+    "Choose a single local file with the system file dialog.",
+    ["Choose file"],
+    "The browser shows the name only. It never reads or uploads the file contents. In a native app, read the UTF-8 path after selection. The buffer needs one byte beyond the returned length for the terminator. Canceling preserves the previous selection.",
+  ],
+  [
+    "skeleton",
+    "Skeleton",
+    "Feedback",
+    "Reserve space for text while content loads.",
+    [3, 1],
+    "Choose 1 to 12 lines. Set the second argument to 1 to show the placeholder or 0 to hide it. The browser preview replaces the placeholder with sample content.",
+  ],
+  [
+    "spinner",
+    "Spinner",
+    "Feedback",
+    "Show that work is in progress when its duration is unknown.",
+    ["Syncing files", 1],
+    "Use 1 to show the indicator or 0 to hide it. The preview simulates a completed sync. Keep the native event loop responsive while work runs.",
+  ],
+  [
     "color_picker",
     "Color Picker",
     "Selection",
@@ -398,6 +449,10 @@ function example(item, lang, full = false, args = item.args) {
     );
   }
   const action = [
+    "command_palette",
+    "breadcrumb",
+    "pagination",
+    "file_picker",
     "color_picker",
     "time_picker",
     "stepper",
@@ -444,7 +499,9 @@ function example(item, lang, full = false, args = item.args) {
         " = " +
         expr +
         end;
-    } else if (["input", "password", "search"].includes(item.id)) {
+    } else if (
+      ["input", "password", "search", "file_picker"].includes(item.id)
+    ) {
       handler = blood
         ? "let buffer: Vec<u8> = Vec.filled(256, 0)\nlet _length = merui.Desktop.read(control, mut buffer)"
         : rust
@@ -466,9 +523,27 @@ function example(item, lang, full = false, args = item.args) {
         end;
     }
   }
+  const loading = ["skeleton", "spinner"].includes(item.id);
+  if (item.id === "file_picker") handler = handler.replaceAll("256", "4096");
+  if (loading) {
+    code.push(
+      def +
+        (rust ? " loading_button = " : " loadingButton = ") +
+        call("secondary", literal("Toggle loading")) +
+        end,
+    );
+    handler = consume(
+      call("set_value", "control", "1 - " + call("value", "control")),
+    );
+  }
+  const eventTarget = loading
+    ? rust
+      ? "loading_button"
+      : "loadingButton"
+    : "control";
   if (!full) {
     if (handler)
-      code.push("", "// Inside the event handler for this control", handler);
+      code.push("", "// Inside the event handler for " + eventTarget, handler);
     if (item.id === "progress")
       code.push(
         "// As the task advances",
@@ -490,7 +565,11 @@ function example(item, lang, full = false, args = item.args) {
       "    if event == 0 || control == 0 { break" + end + " }",
     );
     if (handler)
-      lines.push("    if event == control {", indent(handler, 8), "    }");
+      lines.push(
+        "    if event == " + eventTarget + " {",
+        indent(handler, 8),
+        "    }",
+      );
     lines.push("}");
   } else {
     lines.push(
@@ -501,7 +580,11 @@ function example(item, lang, full = false, args = item.args) {
       "while ((eventId = " + call("next") + ") != 0) {",
     );
     if (handler)
-      lines.push("    if (eventId == control) {", indent(handler, 8), "    }");
+      lines.push(
+        "    if (eventId == " + eventTarget + ") {",
+        indent(handler, 8),
+        "    }",
+      );
     lines.push("}");
   }
   const body = lines.join("\n");
