@@ -1,6 +1,6 @@
 # MerUI Desktop guide
 
-MerUI exposes 33 controls through the [C API](include/merui.h). The Blood, Rust, C++ and C# bindings call the same functions. All commands below start in `desktop/`.
+MerUI exposes 39 controls through the [C API](include/merui.h). The Blood, Rust, C++ and C# bindings call the same functions. All commands below start in `desktop/`.
 
 | Platform | Runtime | Build requirements |
 | --- | --- | --- |
@@ -172,3 +172,16 @@ One window per process at a time. Keep long operations outside the blocking UI l
 - Pass a Gregorian date such as `20280229` to `mer_date_picker("Due", 20280229)` or `mer_calendar(20280229)`. Read and write dates with `mer_value` and `mer_set_value`. Years range from 1900 through 9999. Invalid dates fail without changing the selection.
 - Use `mer_context_menu("Document", "Open|Rename|Duplicate")` for a click or context click, or `mer_toolbar("New|Open|Save")` for visible commands. After an event, read the zero-based action index. The initial value is −1.
 - Open a transient information panel with `mer_popover("Info", "Sync", "All changes saved")`. Use `mer_accordion("Details", "Local copy", 0)` for inline disclosure. Set the last argument to 1 to start expanded. Each accordion represents one independently collapsible section.
+
+### Pickers, grouped choices and panes
+
+All six controls emit their handle. Use `mer_value` to read the current value and `mer_set_value` to update it silently.
+
+| API | Value |
+| --- | --- |
+| `mer_color_picker("Accent", 0x3578fa)` | 24-bit sRGB without alpha |
+| `mer_time_picker("Reminder", 570)` | Minutes since midnight, from 0 to 1439 |
+| `mer_stepper("Copies", 1, 10, 3)` | Integer between the inclusive, nonnegative bounds |
+| `mer_radio_group("Draft\|Final", 0)` | Zero-based option index |
+| `mer_tree_view("Files\|Files/Notes\|Archive", 1)` | Index in the original path list, independent of expansion. Use unique paths and list parents before children. |
+| `mer_split_view("Notes", "Preview", 40)` | Left pane width from 15 to 85 percent. Both panes display plain text. |

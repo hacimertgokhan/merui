@@ -39,6 +39,15 @@ int32_t mer_context_menu(const char *trigger, const char *items);
 int32_t mer_popover(const char *trigger, const char *title, const char *message);
 int32_t mer_toolbar(const char *items);
 int32_t mer_accordion(const char *title, const char *message, int32_t expanded);
+/* RGB is 0xRRGGBB. Time is minutes since midnight. Stepper bounds are
+   inclusive and nonnegative. Use | between options or tree paths, and /
+   between levels. List parents first. Split width is 15..85 percent. */
+int32_t mer_color_picker(const char *title, int32_t rgb);
+int32_t mer_time_picker(const char *title, int32_t minutes);
+int32_t mer_stepper(const char *title, int32_t minimum, int32_t maximum, int32_t value);
+int32_t mer_radio_group(const char *items, int32_t index);
+int32_t mer_tree_view(const char *paths, int32_t index);
+int32_t mer_split_view(const char *left, const char *right, int32_t percent);
 int32_t mer_heading(const char *text);
 int32_t mer_label(const char *text);
 int32_t mer_button(const char *title);

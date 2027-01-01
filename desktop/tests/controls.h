@@ -22,6 +22,20 @@ static void controls(void) {
     VERIFY(mer_banner("Update","Ready",0) && !mer_banner("","",-1));
     VERIFY(mer_stat("Downloads","1,248","+12% this week"));
     VERIFY(mer_section("Profile") && mer_divider());
+    int widgets[] = {mer_color_picker("Color",0x3578fa),mer_time_picker("Time",570),
+        mer_stepper("Copies",1,10,3),mer_radio_group("A|B|C",1),
+        mer_tree_view("Files|Files/A|Files/A/B|Notes",2),mer_split_view("Left","Right",40)};
+    int initial[] = {0x3578fa,570,3,1,2,40};
+    int valid[] = {0xffffff,1439,10,2,3,85};
+    int invalid[] = {0x1000000,1440,11,3,4,86};
+    for (int i=0;i<6;i++) {
+        VERIFY(widgets[i] && mer_value(widgets[i])==initial[i]);
+        VERIFY(mer_set_value(widgets[i],valid[i]) && mer_value(widgets[i])==valid[i]);
+        VERIFY(!mer_set_value(widgets[i],invalid[i]) && mer_value(widgets[i])==valid[i]);
+    }
+    VERIFY(!mer_tree_view("A/B",0) && !mer_tree_view("A|A",0));
+    VERIFY(!mer_stepper("Invalid",2,1,1) && !mer_split_view("A","B",14));
+    VERIFY(!mer_time_picker("Time",1440) && !mer_color_picker("Color",-1));
     VERIFY(!mer_calendar(20250229) && !mer_date_picker("Due",20260431));
     int dates[] = {mer_date_picker("Due",20240229),mer_calendar(20240229)};
     for (int i=0;i<2;i++) {

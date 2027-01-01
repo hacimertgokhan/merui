@@ -60,6 +60,26 @@ static NSDate *parseDate(NSInteger value) {
     return parts.isValidDate ? parts.date : nil;
 }
 
+@interface MerStepper : NSStepper
+@property(nonatomic,strong) NSTextField *readout;
+@end
+@implementation MerStepper
+@end
+@interface MerRadios : NSStackView
+@property(nonatomic) int32_t handle;
+- (void)chooseRadio:(NSButton *)sender;
+@end
+@interface MerTree : NSOutlineView <NSOutlineViewDelegate, NSOutlineViewDataSource>
+@property(nonatomic,copy) NSArray<NSString *> *paths;
+@property(nonatomic,strong) NSMutableDictionary<NSString *,NSMutableArray *> *children;
+@property(nonatomic) BOOL silent;
+- (void)selectPath:(NSInteger)index;
+@end
+@interface MerSplit : NSSplitView <NSSplitViewDelegate>
+@property(nonatomic) int32_t handle;
+@property(nonatomic) int32_t percent;
+@end
+
 @interface MerWindow : NSObject <NSWindowDelegate,NSTabViewDelegate>
 @property(nonatomic,strong) NSMutableDictionary *actions;
 @property(nonatomic,strong) NSMutableDictionary *answers;
@@ -96,6 +116,8 @@ static NSDate *parseDate(NSInteger value) {
     [button.menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(0,NSMinY(button.bounds)) inView:button];
 }
 - (void)activate:(NSControl *)sender {
+    if ([sender isKindOfClass:MerStepper.class])
+        ((MerStepper *)sender).readout.integerValue = sender.integerValue;
     NSObject *panel = self.panels[@(sender.tag)];
     if ([panel isKindOfClass:NSPopover.class]) {
         NSPopover *pop = (NSPopover *)panel;
@@ -310,6 +332,10 @@ int32_t mer_set_progress(int32_t handle, int32_t percent) {
 }
 int32_t mer_enable(int32_t handle, int32_t enabled) {
     NSView *view = app.controls[@(handle)];
+    if ([view isKindOfClass:MerRadios.class]) {
+        for (NSButton *radio in [(MerRadios *)view arrangedSubviews]) radio.enabled = enabled!=0;
+        return 1;
+    }
     if (![view isKindOfClass:NSControl.class]) return 0;
     if ([view isKindOfClass:NSTextField.class] && ![(NSTextField *)view isEditable]) return 0;
     [(NSControl *)view setEnabled:enabled != 0];
@@ -475,10 +501,32 @@ int32_t mer_segments(const char *items,int32_t index) {
     }
 }
 
+static NSColor *rgbColor(int32_t rgb) {
+    return [NSColor colorWithSRGBRed:(rgb>>16)/255.0 green:((rgb>>8)&255)/255.0 blue:(rgb&255)/255.0 alpha:1];
+}
+
 int32_t mer_value(int32_t handle) {
     NSView *v = app.controls[@(handle)];
+    if ([v isKindOfClass:NSColorWell.class]) {
+        NSColor *color = [[(NSColorWell *)v color] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+        if (!color) return -1;
+        return ((int32_t)round(color.redComponent*255)<<16) |
+               ((int32_t)round(color.greenComponent*255)<<8) | (int32_t)round(color.blueComponent*255);
+    }
+    if ([v isKindOfClass:MerStepper.class]) return [(MerStepper *)v intValue];
+    if ([v isKindOfClass:MerSplit.class]) return [(MerSplit *)v percent];
+    if ([v isKindOfClass:MerRadios.class]) {
+        for (NSButton *radio in [(MerRadios *)v arrangedSubviews]) if (radio.state) return (int32_t)radio.tag;
+        return -1;
+    }
+    if ([v isKindOfClass:MerTree.class]) {
+        MerTree *tree = (MerTree *)v;
+        return tree.selectedRow<0 ? -1 : (int32_t)[tree.paths indexOfObject:[tree itemAtRow:tree.selectedRow]];
+    }
     if ([v isKindOfClass:NSDatePicker.class]) {
         NSDatePicker *picker = (NSDatePicker *)v;
+        if (picker.datePickerElements == NSDatePickerElementFlagHourMinute)
+            return (int32_t)(picker.dateValue.timeIntervalSinceReferenceDate/60)%1440;
         NSDateComponents *parts = [picker.calendar components:NSCalendarUnitYear|NSCalendarUnitMonth|NSCalendarUnitDay
                                                      fromDate:picker.dateValue];
         return (int32_t)(parts.year*10000 + parts.month*100 + parts.day);
@@ -500,7 +548,42 @@ int32_t mer_value(int32_t handle) {
 int32_t mer_set_value(int32_t handle,int32_t value) {
     NSView *v = app.controls[@(handle)];
     if (!v || value < 0 || app.answers[@(handle)]) return 0;
+    if ([v isKindOfClass:NSColorWell.class]) {
+        if (value>0xffffff) return 0;
+        [(NSColorWell *)v setColor:rgbColor(value)];
+        return 1;
+    }
+    if ([v isKindOfClass:MerStepper.class]) {
+        MerStepper *step = (MerStepper *)v;
+        if (value<step.minValue || value>step.maxValue) return 0;
+        step.integerValue = step.readout.integerValue = value;
+        return 1;
+    }
+    if ([v isKindOfClass:MerSplit.class]) {
+        if (value<15 || value>85) return 0;
+        MerSplit *split = (MerSplit *)v;
+        split.percent = value;
+        [split setPosition:(split.bounds.size.width-split.dividerThickness)*value/100 ofDividerAtIndex:0];
+        return 1;
+    }
+    if ([v isKindOfClass:MerRadios.class]) {
+        NSArray *buttons = [(MerRadios *)v arrangedSubviews];
+        if (value>=(NSInteger)buttons.count) return 0;
+        for (NSButton *button in buttons) button.state = button.tag==value;
+        return 1;
+    }
+    if ([v isKindOfClass:MerTree.class]) {
+        MerTree *tree = (MerTree *)v;
+        if (value>=(NSInteger)tree.paths.count) return 0;
+        [tree selectPath:value];
+        return 1;
+    }
     if ([v isKindOfClass:NSDatePicker.class]) {
+        if ([(NSDatePicker *)v datePickerElements] == NSDatePickerElementFlagHourMinute) {
+            if (value>=1440) return 0;
+            [(NSDatePicker *)v setDateValue:[NSDate dateWithTimeIntervalSinceReferenceDate:value*60]];
+            return 1;
+        }
         NSDate *date = parseDate(value);
         if (!date) return 0;
         [(NSDatePicker *)v setDateValue:date];
@@ -897,5 +980,181 @@ int32_t mer_accordion(const char *title,const char *message,int32_t expanded) {
         app.panels[@(key)] = body;
         [app.checks addIndex:key];
         return key;
+    }
+}
+
+int32_t mer_color_picker(const char *title,int32_t rgb) {
+    @autoreleasepool {
+        if (!app || !title || rgb<0 || rgb>0xffffff) return 0;
+        NSColorWell *well = [NSColorWell new];
+        well.colorWellStyle = NSColorWellStyleExpanded;
+        well.color = rgbColor(rgb);
+        [well.widthAnchor constraintEqualToConstant:62].active = YES;
+        [well.heightAnchor constraintEqualToConstant:26].active = YES;
+        return bindControl(well,title);
+    }
+}
+int32_t mer_time_picker(const char *title,int32_t minutes) {
+    @autoreleasepool {
+        if (!app || !title || minutes<0 || minutes>=1440) return 0;
+        NSDatePicker *picker = [NSDatePicker new];
+        picker.datePickerStyle = NSDatePickerStyleTextFieldAndStepper;
+        picker.datePickerElements = NSDatePickerElementFlagHourMinute;
+        picker.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
+        picker.dateValue = [NSDate dateWithTimeIntervalSinceReferenceDate:minutes*60];
+        return bindControl(picker,title);
+    }
+}
+int32_t mer_stepper(const char *title,int32_t minimum,int32_t maximum,int32_t value) {
+    @autoreleasepool {
+        if (!app || !string(title) || minimum<0 || value<minimum || value>maximum) return 0;
+        MerStepper *step = [MerStepper new];
+        step.minValue = minimum;
+        step.maxValue = maximum;
+        step.valueWraps = NO;
+        step.readout = [NSTextField labelWithString:@""];
+        step.readout.font = [NSFont monospacedDigitSystemFontOfSize:14 weight:NSFontWeightMedium];
+        step.accessibilityLabel = string(title);
+        NSStackView *line = [NSStackView stackViewWithViews:@[[NSTextField labelWithString:string(title)],
+            [NSView new],step.readout,step]];
+        int32_t key = add(line);
+        if (!key) return 0;
+        app.controls[@(key)] = step;
+        step.tag = key;
+        step.target = app;
+        step.action = @selector(activate:);
+        mer_set_value(key,value);
+        return key;
+    }
+}
+@implementation MerRadios
+- (void)chooseRadio:(NSButton *)sender {
+    mer_set_value(self.handle,(int32_t)sender.tag);
+    app.event = self.handle;
+    [app wake];
+}
+@end
+int32_t mer_radio_group(const char *items,int32_t index) {
+    @autoreleasepool {
+        NSArray *labels = options(items,index);
+        if (!labels) return 0;
+        MerRadios *group = [MerRadios new];
+        group.orientation = NSUserInterfaceLayoutOrientationVertical;
+        group.alignment = NSLayoutAttributeLeading;
+        for (NSString *label in labels) {
+            NSButton *radio = [NSButton radioButtonWithTitle:label target:group action:@selector(chooseRadio:)];
+            radio.tag = group.arrangedSubviews.count;
+            [group addArrangedSubview:radio];
+        }
+        group.handle = add(group);
+        mer_set_value(group.handle,index);
+        return group.handle;
+    }
+}
+@implementation MerTree
+- (NSInteger)outlineView:(NSOutlineView *)view numberOfChildrenOfItem:(id)item {
+    return self.children[item ?: @""].count;
+}
+- (id)outlineView:(NSOutlineView *)view child:(NSInteger)child ofItem:(id)item {
+    return self.children[item ?: @""][child];
+}
+- (BOOL)outlineView:(NSOutlineView *)view isItemExpandable:(id)item {
+    return self.children[item].count>0;
+}
+- (NSView *)outlineView:(NSOutlineView *)view viewForTableColumn:(NSTableColumn *)column item:(id)item {
+    return [NSTextField labelWithString:[item lastPathComponent]];
+}
+- (void)outlineViewSelectionDidChange:(NSNotification *)notification {
+    if (!self.silent && self.selectedRow>=0) [app activate:self];
+}
+- (void)selectPath:(NSInteger)index {
+    self.silent = YES;
+    NSString *path = self.paths[index];
+    NSUInteger length = 0;
+    for (NSString *part in [path componentsSeparatedByString:@"/"]) {
+        length += part.length;
+        if (length<path.length) [self expandItem:self.paths[[self.paths indexOfObject:[path substringToIndex:length]]]];
+        length++;
+    }
+    NSInteger row = [self rowForItem:path];
+    if (row>=0) {
+        [self selectRowIndexes:[NSIndexSet indexSetWithIndex:row] byExtendingSelection:NO];
+        [self scrollRowToVisible:row];
+    }
+    self.silent = NO;
+}
+@end
+int32_t mer_tree_view(const char *paths,int32_t index) {
+    @autoreleasepool {
+        NSArray *list = options(paths,index);
+        if (!list) return 0;
+        MerTree *tree = [MerTree new];
+        tree.paths = list;
+        tree.children = [NSMutableDictionary dictionaryWithObject:[NSMutableArray array] forKey:@""];
+        for (NSString *path in list) {
+            NSRange slash = [path rangeOfString:@"/" options:NSBackwardsSearch];
+            NSString *parent = slash.location==NSNotFound ? @"" : [path substringToIndex:slash.location];
+            if (!tree.children[parent] || tree.children[path] || [path hasPrefix:@"/"] || [path hasSuffix:@"/"]) return 0;
+            [tree.children[parent] addObject:path];
+            tree.children[path] = [NSMutableArray array];
+        }
+        NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:@"Name"];
+        column.width = app.card ? 380 : 412;
+        [tree addTableColumn:column];
+        tree.outlineTableColumn = column;
+        tree.headerView = nil;
+        tree.style = NSTableViewStyleSourceList;
+        tree.rowHeight = 25;
+        tree.allowsEmptySelection = NO;
+        tree.dataSource = tree;
+        tree.delegate = tree;
+        NSScrollView *scroll = [NSScrollView new];
+        scroll.hasVerticalScroller = YES;
+        scroll.documentView = tree;
+        [scroll.heightAnchor constraintEqualToConstant:MIN(228,list.count*28+18)].active = YES;
+        int32_t key = add(scroll);
+        if (!key) return 0;
+        tree.tag = key;
+        app.controls[@(key)] = tree;
+        [tree reloadData];
+        [tree selectPath:index];
+        return key;
+    }
+}
+@implementation MerSplit
+- (CGFloat)splitView:(NSSplitView *)split constrainSplitPosition:(CGFloat)pos ofSubviewAt:(NSInteger)i {
+    CGFloat width = self.bounds.size.width-self.dividerThickness;
+    return MAX(width*.15,MIN(width*.85,pos));
+}
+- (void)mouseDown:(NSEvent *)event {
+    [super mouseDown:event];
+    int32_t value = (int32_t)round(self.subviews.firstObject.frame.size.width*100/(self.bounds.size.width-self.dividerThickness));
+    if (value!=self.percent) {
+        self.percent = value;
+        app.event = self.handle;
+        [app wake];
+    }
+}
+@end
+int32_t mer_split_view(const char *left,const char *right,int32_t percent) {
+    @autoreleasepool {
+        if (!app || !string(left) || !string(right) || percent<15 || percent>85) return 0;
+        CGFloat width = app.card ? 412 : 444;
+        MerSplit *split = [[MerSplit alloc] initWithFrame:NSMakeRect(0,0,width,116)];
+        split.vertical = YES;
+        split.dividerStyle = NSSplitViewDividerStyleThick;
+        split.delegate = split;
+        for (NSString *text in @[string(left),string(right)]) {
+            MerRow *pane = [[MerRow alloc] initWithFrame:NSMakeRect(0,0,width/2,116)];
+            NSTextField *body = [NSTextField wrappingLabelWithString:text];
+            body.frame = NSInsetRect(pane.bounds,12,14);
+            body.autoresizingMask = NSViewWidthSizable|NSViewHeightSizable;
+            [pane addSubview:body];
+            [split addSubview:pane];
+        }
+        [split.heightAnchor constraintEqualToConstant:116].active = YES;
+        split.handle = add(split);
+        mer_set_value(split.handle,percent);
+        return split.handle;
     }
 }

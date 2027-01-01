@@ -44,6 +44,12 @@ public:
     int popover(const char *trigger, const char *title, const char *message) const { return mer_popover(trigger, title, message); }
     int toolbar(const char *items) const { return mer_toolbar(items); }
     int accordion(const char *title, const char *message, int32_t expanded) const { return mer_accordion(title, message, expanded); }
+    int color_picker(const char *title, int32_t rgb) const { return mer_color_picker(title, rgb); }
+    int time_picker(const char *title, int32_t minutes) const { return mer_time_picker(title, minutes); }
+    int stepper(const char *title, int32_t minimum, int32_t maximum, int32_t value) const { return mer_stepper(title, minimum, maximum, value); }
+    int radio_group(const char *items, int32_t index) const { return mer_radio_group(items, index); }
+    int tree_view(const char *paths, int32_t index) const { return mer_tree_view(paths, index); }
+    int split_view(const char *left, const char *right, int32_t percent) const { return mer_split_view(left, right, percent); }
     int heading(const char* text) const { return mer_heading(text); }
     int label(const char* text) const { return mer_label(text); }
     int button(const char* text) const { return mer_button(text); }

@@ -22,6 +22,12 @@ unsafe extern "C" {
     pub fn mer_popover(trigger: *const c_char, title: *const c_char, message: *const c_char) -> i32;
     pub fn mer_toolbar(items: *const c_char) -> i32;
     pub fn mer_accordion(title: *const c_char, message: *const c_char, expanded: i32) -> i32;
+    pub fn mer_color_picker(title: *const c_char, rgb: i32) -> i32;
+    pub fn mer_time_picker(title: *const c_char, minutes: i32) -> i32;
+    pub fn mer_stepper(title: *const c_char, minimum: i32, maximum: i32, value: i32) -> i32;
+    pub fn mer_radio_group(items: *const c_char, index: i32) -> i32;
+    pub fn mer_tree_view(paths: *const c_char, index: i32) -> i32;
+    pub fn mer_split_view(left: *const c_char, right: *const c_char, percent: i32) -> i32;
     pub fn mer_heading(text: *const c_char) -> i32;
     pub fn mer_label(text: *const c_char) -> i32;
     pub fn mer_button(text: *const c_char) -> i32;

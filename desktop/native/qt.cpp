@@ -5,7 +5,7 @@
 #include <memory>
 
 namespace {
-enum class Kind { Text, Button, Check, Toggle, Field, Progress, Slider, Select, Segments, Date, Calendar, Command, Accordion, Modal, Tabs, Table, Sidebar, Rule };
+enum class Kind { Text, Button, Check, Toggle, Field, Progress, Slider, Select, Segments, Color, Time, Stepper, Radio, Tree, Split, Date, Calendar, Command, Accordion, Modal, Tabs, Table, Sidebar, Rule };
 struct Control { QWidget *widget; Kind kind; };
 struct Session final : QObject {
     bool eventFilter(QObject *object, QEvent *event) override {
@@ -255,10 +255,25 @@ int32_t mer_segments(const char *items,int32_t index) {
     if (id) QObject::connect(w,&QTabBar::currentChanged,[id]{post(id);});
     return id;
 }
+static void setSwatch(QWidget *button,int rgb) {
+    QString hex = QColor::fromRgb(rgb).name().toUpper();
+    button->setProperty("rgb",rgb);
+    button->setAccessibleDescription(hex);
+    button->setStyleSheet("background:"+hex+";border-radius:8px;min-width:46px;");
+}
 int32_t mer_value(int32_t id) {
     auto [w,k] = get(id);
     if (!w) return -1;
     switch(k) {
+        case Kind::Color: return w->property("rgb").toInt();
+        case Kind::Time: return static_cast<QTimeEdit*>(w)->time().msecsSinceStartOfDay()/60000;
+        case Kind::Stepper: return static_cast<QSpinBox*>(w)->value();
+        case Kind::Radio: return w->findChild<QButtonGroup*>()->checkedId();
+        case Kind::Tree: {
+            auto *item = static_cast<QTreeWidget*>(w)->currentItem();
+            return item ? item->data(0,Qt::UserRole).toInt() : -1;
+        }
+        case Kind::Split: return w->property("percent").toInt();
         case Kind::Toggle: case Kind::Check: return static_cast<QCheckBox*>(w)->isChecked();
         case Kind::Slider: return static_cast<QSlider*>(w)->value();
         case Kind::Progress: return static_cast<QProgressBar*>(w)->value();
@@ -283,6 +298,37 @@ int32_t mer_set_value(int32_t id,int32_t value) {
     if (!w || value<0) return 0;
     QSignalBlocker guard(w);
     switch(k) {
+        case Kind::Color:
+            if (value>0xffffff) return 0;
+            setSwatch(w,value); break;
+        case Kind::Time:
+            if (value>=1440) return 0;
+            static_cast<QTimeEdit*>(w)->setTime(QTime(value/60,value%60)); break;
+        case Kind::Stepper: {
+            auto *step = static_cast<QSpinBox*>(w);
+            if (value<step->minimum() || value>step->maximum()) return 0;
+            step->setValue(value); break;
+        }
+        case Kind::Radio: {
+            auto *button = w->findChild<QButtonGroup*>()->button(value);
+            if (!button) return 0;
+            button->setChecked(true); break;
+        }
+        case Kind::Tree: {
+            auto *tree = static_cast<QTreeWidget*>(w);
+            for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+                if ((*it)->data(0,Qt::UserRole).toInt()!=value) continue;
+                for (auto *parent=(*it)->parent();parent;parent=parent->parent()) parent->setExpanded(true);
+                tree->setCurrentItem(*it);
+                tree->scrollToItem(*it);
+                return 1;
+            }
+            return 0;
+        }
+        case Kind::Split:
+            if (value<15 || value>85) return 0;
+            w->setProperty("percent",value);
+            static_cast<QSplitter*>(w)->setSizes({value*100,(100-value)*100}); break;
         case Kind::Toggle: case Kind::Check:
             if (value>1) return 0;
             static_cast<QCheckBox*>(w)->setChecked(value); break;
@@ -704,5 +750,118 @@ int32_t mer_accordion(const char *title,const char *message,int32_t expanded) {
     update(expanded!=0);
     QObject::connect(header,&QToolButton::toggled,panel,update);
     QObject::connect(header,&QToolButton::clicked,[id]{post(id);});
+    return id;
+}
+
+int32_t mer_color_picker(const char *title,int32_t rgb) {
+    if (!ui || !title || rgb<0 || rgb>0xffffff) return 0;
+    auto *well = new QPushButton;
+    setSwatch(well,rgb);
+    int id = add(well,Kind::Color,title);
+    if (id) QObject::connect(well,&QPushButton::clicked,well,[=]{
+        QColor color = QColorDialog::getColor(QColor::fromRgb(mer_value(id)),well,well->accessibleName());
+        if (!color.isValid()) return;
+        setSwatch(well,int(color.rgb()&0xffffff));
+        post(id);
+    });
+    return id;
+}
+int32_t mer_time_picker(const char *title,int32_t minutes) {
+    if (!ui || !title || minutes<0 || minutes>=1440) return 0;
+    auto *edit = new QTimeEdit(QTime(minutes/60,minutes%60));
+    edit->setDisplayFormat("HH:mm");
+    int id = add(edit,Kind::Time,title);
+    if (id) QObject::connect(edit,&QTimeEdit::timeChanged,[id]{post(id);});
+    return id;
+}
+int32_t mer_stepper(const char *title,int32_t minimum,int32_t maximum,int32_t value) {
+    if (!ui || !title || minimum<0 || value<minimum || value>maximum) return 0;
+    auto *step = new QSpinBox;
+    step->setRange(minimum,maximum);
+    step->setValue(value);
+    int id = add(step,Kind::Stepper,title);
+    if (id) QObject::connect(step,&QSpinBox::valueChanged,[id]{post(id);});
+    return id;
+}
+int32_t mer_radio_group(const char *items,int32_t index) {
+    auto labels = choices(items);
+    if (!ui || index<0 || index>=labels.size()) return 0;
+    auto *panel = new QFrame;
+    panel->setProperty("panel",true);
+    auto *group = new QButtonGroup(panel);
+    auto *layout = new QVBoxLayout(panel);
+    for (int i=0;i<labels.size();i++) {
+        auto *radio = new QRadioButton(labels[i].replace("&","&&"));
+        group->addButton(radio,i);
+        layout->addWidget(radio);
+    }
+    group->button(index)->setChecked(true);
+    int id = add(panel,Kind::Radio);
+    if (id) QObject::connect(group,&QButtonGroup::idClicked,[id]{post(id);});
+    return id;
+}
+int32_t mer_tree_view(const char *paths,int32_t index) {
+    auto list = choices(paths);
+    if (!ui || index<0 || index>=list.size()) return 0;
+    auto tree = std::make_unique<QTreeWidget>();
+    tree->setHeaderHidden(true);
+    tree->setAnimated(QApplication::isEffectEnabled(Qt::UI_AnimateCombo));
+    QHash<QString,QTreeWidgetItem*> nodes;
+    nodes.insert(QString(),tree->invisibleRootItem());
+    for (int i=0;i<list.size();i++) {
+        const auto &path = list[i];
+        auto slash = path.lastIndexOf('/');
+        auto *parent = nodes.value(slash<0 ? QString() : path.left(slash));
+        if (!parent || nodes.contains(path) || path.startsWith('/') || path.endsWith('/')) return 0;
+        auto *node = new QTreeWidgetItem(parent);
+        node->setText(0,path.mid(slash+1));
+        node->setData(0,Qt::UserRole,i);
+        nodes.insert(path,node);
+    }
+    auto *widget = tree.release();
+    int id = add(widget,Kind::Tree);
+    if (id) {
+        mer_set_value(id,index);
+        QObject::connect(widget,&QTreeWidget::currentItemChanged,[id]{post(id);});
+    }
+    return id;
+}
+
+class MerSplitter final : public QSplitter {
+public:
+    void resizeEvent(QResizeEvent *event) override {
+        const int minimum = qMax(0,qRound((event->size().width()-handleWidth())*.15));
+        for (int i=0;i<count();i++) widget(i)->setMinimumWidth(minimum);
+        QSplitter::resizeEvent(event);
+    }
+};
+int32_t mer_split_view(const char *left,const char *right,int32_t percent) {
+    if (!ui || !left || !right || percent<15 || percent>85) return 0;
+    auto *split = new MerSplitter;
+    split->setChildrenCollapsible(false);
+    split->setHandleWidth(7);
+    split->setFixedHeight(116);
+    for (auto text:{left,right}) {
+        auto *pane = new QLabel(QString::fromUtf8(text));
+        pane->setTextFormat(Qt::PlainText);
+        pane->setWordWrap(true);
+        pane->setAlignment(Qt::AlignLeft|Qt::AlignTop);
+        pane->setMargin(12);
+        pane->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
+        split->addWidget(pane);
+    }
+    int id = add(split,Kind::Split);
+    if (id) {
+        mer_set_value(id,percent);
+        QObject::connect(split,&QSplitter::splitterMoved,split,[=]{
+            auto sizes = split->sizes();
+            int total = sizes[0]+sizes[1];
+            if (!total) return;
+            int value = qBound(15,qRound(100.0*sizes[0]/total),85);
+            if (value==mer_value(id)) return;
+            split->setProperty("percent",value);
+            post(id);
+        });
+    }
     return id;
 }
