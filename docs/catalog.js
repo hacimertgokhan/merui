@@ -1,0 +1,311 @@
+// Shared by the documentation and snippet checks. Argument order follows merui.h.
+const controls = [
+  [
+    "button",
+    "Button",
+    "Actions",
+    "Give the most important action in a window a prominent, filled button.",
+    ["Save changes"],
+    "Use a verb that explains the result. A click emits the button handle. Disable it while work is in progress.",
+  ],
+  [
+    "secondary",
+    "Secondary button",
+    "Actions",
+    "Offer a quieter action alongside the primary task.",
+    ["Restore defaults"],
+    "Use for actions such as Cancel or Reset. A click emits the same kind of event as a primary button.",
+  ],
+  [
+    "input",
+    "Text field",
+    "Text entry",
+    "Collect a single line of editable text.",
+    ["Workspace name"],
+    "The placeholder disappears as you type. Press Return to submit. Read the UTF-8 value from the field handle.",
+  ],
+  [
+    "search",
+    "Search field",
+    "Text entry",
+    "Give a search query a dedicated input with a clear action.",
+    ["Search files"],
+    "Press Return to submit a query. Your application supplies the search logic and results.",
+  ],
+  [
+    "password",
+    "Password field",
+    "Text entry",
+    "Mask sensitive text while the user types.",
+    ["Enter password"],
+    "Try this example with dummy text only. Masking affects display. Keep the underlying value out of logs and clear it after use.",
+  ],
+  [
+    "check",
+    "Checkbox",
+    "Selection",
+    "Let people include or exclude an option before confirming a choice.",
+    ["Include subfolders", 1],
+    "Read the checked state after the control emits its handle. A checked box returns 1 and an empty box returns 0.",
+  ],
+  [
+    "toggle",
+    "Toggle",
+    "Selection",
+    "Turn a setting on or off with an immediate visual response.",
+    ["Show line numbers", 1],
+    "Use a switch for a setting that takes effect immediately. Read the new state after the switch emits its handle.",
+  ],
+  [
+    "select",
+    "Dropdown",
+    "Selection",
+    "Choose one option from a menu without taking up extra space.",
+    ["Text size", "Small|Medium|Large", 1],
+    "Separate nonempty item names with a vertical bar. The first option has index 0. Read the selected index with the value accessor.",
+  ],
+  [
+    "segments",
+    "Segmented control",
+    "Selection",
+    "Keep a small set of related options visible and select one at a time.",
+    ["System|Light|Dark", 0],
+    "Items use a vertical bar as a separator. The selection is zero-based. Use the theme function to apply the selected appearance to a native window.",
+  ],
+  [
+    "slider",
+    "Slider",
+    "Values",
+    "Adjust a numeric setting across a continuous track.",
+    ["Volume", 65],
+    "The range is 0 to 100. Use the arrow keys for small changes. The native control reports an integer when the change is committed.",
+  ],
+  [
+    "progress",
+    "Progress bar",
+    "Values",
+    "Show how much of a task has finished.",
+    [40],
+    "Supply a percentage between 0 and 100. Update the handle as work completes. The bar itself emits no events.",
+  ],
+  [
+    "heading",
+    "Heading",
+    "Structure",
+    "Introduce a window or a major part of the interface.",
+    ["Workspace"],
+    "Create the heading before the controls it describes. The platform chooses a larger system font.",
+  ],
+  [
+    "label",
+    "Label",
+    "Structure",
+    "Explain a setting or display a short status message.",
+    ["Changes are saved automatically."],
+    "Keep supporting text short. Retain the handle to update the message when the application state changes.",
+  ],
+  [
+    "section",
+    "Section header",
+    "Structure",
+    "Organize related controls under a compact title.",
+    ["Appearance"],
+    "Place the header immediately before its controls. It adds a visual boundary without creating a separate layout container.",
+  ],
+  [
+    "divider",
+    "Divider",
+    "Structure",
+    "Separate adjacent groups with a subtle horizontal rule.",
+    [],
+    "A divider is a visual element in the vertical stack. It has no arguments, input state or action event.",
+  ],
+].map(([id, name, group, description, args, note]) => ({
+  id,
+  name,
+  group,
+  description,
+  args,
+  note,
+}));
+const languages = ["Blood", "Rust", "C", "C++", "C#"];
+const paths = [
+  "examples/preferences/main.blood",
+  "examples/rust/main.rs",
+  "examples/c/main.c",
+  "examples/cpp/main.cpp",
+  "examples/csharp/Program.cs",
+];
+
+function example(item, lang, full = false, args = item.args) {
+  const blood = lang === "Blood",
+    rust = lang === "Rust",
+    cpp = lang === "C++",
+    cs = lang === "C#";
+  const end = blood ? "" : ";";
+  function call(method, ...params) {
+    const name = blood
+      ? "merui.Desktop." + method
+      : cs
+        ? "Desktop." +
+          method.replace(/(^|_)([a-z])/g, (_, a, b) => b.toUpperCase())
+        : cpp
+          ? "app." +
+            ({ set_text: "text", set_progress: "update" }[method] || method)
+          : "mer_" + method;
+    return name + "(" + params.join(", ") + ")";
+  }
+  function literal(a) {
+    if (typeof a === "number") return String(a);
+    const quoted = JSON.stringify(a);
+    return (blood || rust ? "c" : "") + quoted + (rust ? ".as_ptr()" : "");
+  }
+  const def = blood || rust ? "let" : cs ? "var" : cpp ? "auto" : "int";
+  const create = call(item.id, ...args.map(literal));
+  const code = [def + " control = " + create + end];
+  const action = [
+    "button",
+    "secondary",
+    "check",
+    "toggle",
+    "slider",
+    "segments",
+    "select",
+    "search",
+    "input",
+    "password",
+  ].includes(item.id);
+  const consume = (expr) => (blood ? "let _result = " : "") + expr + end;
+  let handler = "";
+  if (action) {
+    if (["button", "secondary"].includes(item.id)) {
+      handler = consume(
+        call(
+          "set_text",
+          "control",
+          literal(item.id === "button" ? "Saved" : "Defaults restored"),
+        ),
+      );
+    } else if (["check", "toggle"].includes(item.id)) {
+      const expr = call("checked", "control");
+      handler =
+        def +
+        " " +
+        (blood || rust ? "_enabled" : "enabled") +
+        " = " +
+        expr +
+        end;
+    } else if (["input", "password", "search"].includes(item.id)) {
+      handler = blood
+        ? "let buffer: Vec<u8> = Vec.filled(256, 0)\nlet _length = merui.Desktop.read(control, mut buffer)"
+        : rust
+          ? "let mut buffer = [0; 256];\nlet _length = mer_read(control, buffer.as_mut_ptr(), buffer.len());"
+          : cs
+            ? "var buffer = new byte[256];\nvar length = Desktop.Read(control, buffer);"
+            : "char buffer[256];\nint length = " +
+              call("read", "control", "buffer", "sizeof buffer") +
+              ";";
+    } else if (item.id === "segments") {
+      handler = consume(call("theme", call("value", "control")));
+    } else {
+      handler =
+        def +
+        " " +
+        (blood || rust ? "_value" : "value") +
+        " = " +
+        call("value", "control") +
+        end;
+    }
+  }
+  if (!full) {
+    if (handler)
+      code.push("", "// Inside the event handler for this control", handler);
+    if (item.id === "progress")
+      code.push(
+        "// As the task advances",
+        consume(call("set_progress", "control", "80")),
+      );
+    return code.join("\n");
+  }
+  const lines = code.slice();
+  const indent = (text, n) =>
+    text
+      .split("\n")
+      .map((x) => (x ? " ".repeat(n) + x : x))
+      .join("\n");
+  const title = literal(item.name);
+  if (blood || rust) {
+    lines.push(
+      "loop {",
+      "    let event = " + call("next") + end,
+      "    if event == 0 || control == 0 { break" + end + " }",
+    );
+    if (handler)
+      lines.push("    if event == control {", indent(handler, 8), "    }");
+    lines.push("}");
+  } else {
+    lines.push(
+      "if (control == 0) { " +
+        (lang === "C" ? "mer_close(); " : "") +
+        "return 1; }",
+      "int eventId;",
+      "while ((eventId = " + call("next") + ") != 0) {",
+    );
+    if (handler)
+      lines.push("    if (eventId == control) {", indent(handler, 8), "    }");
+    lines.push("}");
+  }
+  const body = lines.join("\n");
+  if (blood)
+    return [
+      "namespace preferences",
+      "",
+      "pub fn main() -> u8 {",
+      "    provide { merui.Desktop } {",
+      "        if merui.Desktop.open(" + title + ") == 0 { return 1 }",
+      "        defer merui.Desktop.close()",
+      indent(body, 8),
+      "        0",
+      "    }",
+      "}",
+    ].join("\n");
+  if (rust)
+    return [
+      '#[path = "../../bindings/merui.rs"]',
+      "pub mod merui;",
+      "use merui::*;",
+      "",
+      "fn main() {",
+      "    // All controls stay on the main thread.",
+      "    unsafe {",
+      "        if mer_open(" + title + ") == 0 { return; }",
+      indent(body, 8),
+      "        mer_close();",
+      "    }",
+      "}",
+    ].join("\n");
+  if (cs)
+    return [
+      "using MerUI;",
+      "",
+      "if (Desktop.Open(" + title + ") == 0) return 1;",
+      "try {",
+      indent(body, 4),
+      "}",
+      "finally { Desktop.Close(); }",
+      "return 0;",
+    ].join("\n");
+  return [
+    cpp ? '#include "merui.hpp"' : '#include "merui.h"',
+    "",
+    cpp ? "int main() {" : "int main(void) {",
+    cpp
+      ? "    merui::Window app(" + title + ");"
+      : "    if (!mer_open(" + title + ")) return 1;",
+    indent(body, 4),
+    ...(cpp ? [] : ["    mer_close();"]),
+    "    return 0;",
+    "}",
+  ].join("\n");
+}
+globalThis.MerDocs = { controls, languages, paths, example };

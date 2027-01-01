@@ -7,6 +7,7 @@
 </p>
 
 <p align="center">
+  <a href="https://hacimertgokhan.github.io/merui/">Live documentation</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#components">Components</a> ·
   <a href="desktop/README.md">Platform guide</a> ·
@@ -64,6 +65,8 @@ cmake --build build --config Release
 See the [platform guide](desktop/README.md) for Blood, Rust and .NET builds on Windows and Linux.
 
 ## Components
+
+[Try all 15 components](https://hacimertgokhan.github.io/merui/) in your browser. Select a language, adjust a control and copy a snippet or a full program. The [setup guide](https://hacimertgokhan.github.io/merui/#start) provides build commands for your platform.
 
 | Purpose | Controls |
 | --- | --- |

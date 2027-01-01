@@ -1,0 +1,693 @@
+"use strict";
+const {
+  controls: items,
+  languages: langs,
+  paths: files,
+  example: source,
+} = MerDocs;
+const $ = (id) => document.getElementById(id);
+const repo = "https://github.com/hacimertgokhan/merui";
+const root = repo + "/blob/main/desktop/";
+const icons = {
+  overview: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+  start: "M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14",
+  menu: "M3 5h18v14H3zM9 5v14",
+  right: "M9 6l6 6-6 6",
+  left: "M15 6l-6 6 6 6",
+  arrow: "M4 12h16m-6-6 6 6-6 6",
+  up: "M6 18 18 6H7m11 0v11",
+  moon: "M20.5 15A9 9 0 019 3.5 9 9 0 1020.5 15z",
+  sun: "M17 12a5 5 0 11-10 0 5 5 0 0110 0zM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
+  button: "M4 4l6 16 2-7 7-2zM13 13l7 7",
+  secondary: "M5 6h14q3 0 3 3v6q0 3-3 3H5q-3 0-3-3V9q0-3 3-3zM9 12h6",
+  search: "M17 10a7 7 0 11-14 0 7 7 0 0114 0zm-2 5 6 6",
+  input:
+    "M7 6H4Q2 6 2 8v8q0 2 2 2h3m6-12h7q2 0 2 2v8q0 2-2 2h-7M8 3h4m-2 0v18m-2 0h4",
+  password: "M5 10h14v11H5zM8 10V7a4 4 0 018 0v3m-4 5v2",
+  check: "M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2zM7 12l3 3 7-7",
+  toggle:
+    "M8 6h8a6 6 0 010 12H8A6 6 0 018 6zm10.5 6a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z",
+  select: "M4 6h8M4 12h6M4 18h8M15 9l3-3 3 3m-6 6 3 3 3-3",
+  segments: "M4 6h16q2 0 2 2v8q0 2-2 2H4q-2 0-2-2V8q0-2 2-2zM9 6v12m6-12v12",
+  slider: "M2 12h9m7 0h4m-4 0a3.5 3.5 0 11-7 0 3.5 3.5 0 017 0z",
+  progress: "M6 9h12a3 3 0 010 6H6a3 3 0 010-6zM6 12h7",
+  heading: "M5 4v16m14-16v16M5 12h14",
+  label: "M4 8V5h16v3m-8-3v15m-4 0h8",
+  section: "M3 5h18M3 11h11M3 17h15",
+  divider: "M2 12h20M6 7h12m-12 10h12",
+  copy: "M9 9h11v12H9zM5 15H3V3h11v3",
+  reset: "M4 4v6h6m-6 0a8 8 0 118 10 8 8 0 01-6-3",
+  tick: "M4 12l5 5L20 6",
+  close: "M6 6l12 12M18 6 6 18",
+  code: "M7 7l-5 5 5 5m10-10 5 5-5 5m-4-13-3 16",
+};
+const icon = (name) =>
+  '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="' +
+  icons[name] +
+  '"/></svg>';
+document
+  .querySelectorAll("[data-icon]")
+  .forEach((e) => (e.innerHTML = icon(e.dataset.icon)));
+const pages = [
+  { id: "overview", name: "Overview", group: "Documentation" },
+  { id: "start", name: "Getting started", group: "Documentation" },
+  ...items,
+];
+const escapeHtml = (s) =>
+  String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+const groups = [...new Set(pages.map((p) => p.group))];
+function link(p) {
+  return '<a href="#' + p.id + '">' + icon(p.id) + p.name + "</a>";
+}
+$("navigation").innerHTML = groups
+  .map(
+    (g) =>
+      "<h2>" +
+      g +
+      "</h2>" +
+      pages
+        .filter((p) => p.group === g)
+        .map(link)
+        .join(""),
+  )
+  .join("");
+function pref(k, fallback) {
+  try {
+    return localStorage.getItem("merui." + k) || fallback;
+  } catch {
+    return fallback;
+  }
+}
+function save(k, v) {
+  try {
+    localStorage.setItem("merui." + k, v);
+  } catch {}
+}
+let lang = langs.includes(pref("lang")) ? pref("lang") : "Blood",
+  full = false,
+  active,
+  currentCode,
+  previewArgs;
+const system = matchMedia("(prefers-color-scheme: dark)");
+function paint() {
+  const dark = pref("appearance", system.matches ? "dark" : "light") === "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  $("appearance").innerHTML = icon(dark ? "sun" : "moon");
+  $("appearance").title = "Use " + (dark ? "light" : "dark") + " mode";
+  $("appearance").setAttribute("aria-label", $("appearance").title);
+}
+$("appearance").onclick = () => {
+  save(
+    "appearance",
+    document.documentElement.dataset.theme === "dark" ? "light" : "dark",
+  );
+  paint();
+};
+system.onchange = paint;
+paint();
+function drawer(show) {
+  document.body.classList.toggle("open", show);
+  $("menu").setAttribute("aria-expanded", String(show));
+  document.querySelector(".right").inert = show;
+  if (show) $("searchButton").focus();
+}
+matchMedia("(max-width:800px)").onchange = () => drawer(false);
+$("menu").onclick = () => drawer(!document.body.classList.contains("open"));
+$("scrim").onclick = () => drawer(false);
+$("sidebar").onclick = (e) => {
+  if (e.target.closest("a")) drawer(false);
+};
+const finder = $("finder"),
+  query = $("query");
+const aliases = {
+  input: "text input",
+  toggle: "switch",
+  check: "check box",
+  select: "select popup combo",
+  segments: "tabs segmented",
+  slider: "range",
+  section: "group",
+  start: "installation setup windows macos linux rust c++ c# blood",
+};
+function filter() {
+  const q = query.value.trim().toLowerCase();
+  const matches = pages.filter((p) =>
+    [p.name, p.group, aliases[p.id], p.id].join(" ").toLowerCase().includes(q),
+  );
+  $("hits").innerHTML =
+    matches.map(link).join("") || "<p>No results. Try “slider” or “setup”.</p>";
+}
+function find() {
+  drawer(false);
+  query.value = "";
+  filter();
+  finder.showModal();
+  query.focus();
+}
+$("searchButton").onclick = $("mobileSearch").onclick = find;
+$("dismiss").onclick = () => finder.close();
+query.oninput = filter;
+finder.onclick = (e) => {
+  if (e.target === finder || e.target.closest("a")) finder.close();
+};
+finder.onkeydown = (e) => {
+  const links = [...$("hits").querySelectorAll("a")];
+  if (e.key === "Enter" && e.target === query) links[0]?.click();
+  if (["ArrowDown", "ArrowUp"].includes(e.key)) {
+    e.preventDefault();
+    (
+      links[links.indexOf(e.target) + (e.key === "ArrowDown" ? 1 : -1)] || query
+    ).focus();
+  }
+};
+document.querySelector(".skip").onclick = (e) => {
+  e.preventDefault();
+  $("main").focus();
+};
+document.onkeydown = (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    find();
+  }
+  if (e.key === "Escape" && document.body.classList.contains("open")) {
+    drawer(false);
+    $("menu").focus();
+  }
+};
+if (!/Mac|iPhone|iPad/.test(navigator.platform))
+  document.querySelector("kbd").textContent = "Ctrl K";
+const macTitle = (title) =>
+  '<div class="titlebar"><i aria-hidden="true"></i>' + title + "</div>";
+function segmented(labels, index, name) {
+  return (
+    '<div class="seg" role="group" aria-label="' +
+    name +
+    '">' +
+    labels
+      .map(
+        (label, i) =>
+          '<button aria-pressed="' + (i === index) + '">' + label + "</button>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function segmentEvents(container, fn) {
+  const buttons = [...container.querySelectorAll("button")];
+  buttons.forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        buttons.forEach((el) => el.setAttribute("aria-pressed", el === b));
+        fn(i);
+      }),
+  );
+}
+function range(label, value) {
+  return (
+    '<input type="range" aria-label="' +
+    label +
+    '" min="0" max="100" value="' +
+    value +
+    '" style="--val:' +
+    value +
+    '%">'
+  );
+}
+function switcher(label, on) {
+  return (
+    '<input type="checkbox" role="switch" aria-label="' +
+    label +
+    '" ' +
+    (on ? "checked" : "") +
+    ">"
+  );
+}
+function overview() {
+  $("main").innerHTML = `<h1>MerUI Desktop</h1>
+ <p class="lead">A desktop UI kit for Blood, Rust, C, C++ and C#. Build with AppKit on macOS and Qt 6 on Windows and Linux.</p>
+ <div class="wall showcase"><div class="window" id="demo">${macTitle("Workspace")}
+ <div class="settings">
+ <div class="row">Appearance ${segmented(["System", "Light", "Dark"], 0, "Preview appearance")}</div>
+ <div class="row">Show line numbers ${switcher("Show line numbers", true)}</div>
+ <div class="row">Zoom level <div class="meter">${range("Zoom level", 65)}<output id="zoom">65%</output></div></div>
+ </div>
+ <div class="windowFoot"><button class="quiet" id="restore">Restore defaults</button><button id="review" class="blue">Review settings</button></div>
+ <div class="review" hidden><span></span><button class="blue">Done</button></div></div></div>
+ <div class="caption"><span>Interactive browser preview</span><a href="${root}examples/preferences/main.blood">Blood example ${icon("up")}</a></div>
+ <div class="sectionTitle"><h2>Components <small>15</small></h2><a href="#start">Getting started ${icon("arrow")}</a></div>
+ <div class="gallery">${items.map((p) => '<a href="#' + p.id + '"><div class="mini" aria-hidden="true" inert>' + controlMarkup(p) + "</div><b>" + p.name + icon("right") + "</b></a>").join("")}</div>
+ <p class="muted">Previews use browser controls. Native appearance and keyboard behavior follow the platform toolkit.</p>`;
+  const demo = $("demo"),
+    slider = demo.querySelector("[type=range]"),
+    toggle = demo.querySelector("[role=switch]"),
+    review = demo.querySelector(".review");
+  segmentEvents(demo.querySelector(".seg"), (i) => {
+    if (!i) delete demo.dataset.theme;
+    else demo.dataset.theme = i === 1 ? "light" : "dark";
+  });
+  slider.oninput = () => {
+    slider.style.setProperty("--val", slider.value + "%");
+    $("zoom").textContent = slider.value + "%";
+  };
+  $("restore").onclick = () => {
+    demo.querySelector(".seg button").click();
+    toggle.checked = true;
+    slider.value = 65;
+    slider.oninput();
+  };
+  $("review").onclick = () => {
+    review.querySelector("span").textContent =
+      demo.querySelector("[aria-pressed=true]").textContent +
+      " appearance · Line numbers " +
+      (toggle.checked ? "on" : "off") +
+      " · Zoom " +
+      slider.value +
+      "%";
+    review.hidden = false;
+    demo.querySelector(".settings").inert = true;
+    demo.querySelector(".windowFoot").inert = true;
+    review.querySelector("button").focus();
+  };
+  review.querySelector("button").onclick = () => {
+    review.hidden = true;
+    demo.querySelector(".settings").inert = false;
+    demo.querySelector(".windowFoot").inert = false;
+    $("review").focus();
+  };
+}
+function controlMarkup(p) {
+  const [s, x, y] = p.args;
+  switch (p.id) {
+    case "button":
+    case "secondary":
+      return (
+        '<button class="' +
+        (p.id === "button" ? "blue" : "quiet") +
+        '">' +
+        s +
+        "</button>"
+      );
+    case "check":
+      return (
+        '<label class="check"><input type="checkbox" checked>' + s + "</label>"
+      );
+    case "toggle":
+      return '<label class="row">' + s + switcher(s, x) + "</label>";
+    case "slider":
+      return '<label class="row">' + s + range(s, x) + "</label>";
+    case "segments":
+      return segmented(s.split("|"), x, p.name);
+    case "select":
+      return (
+        '<label class="row">' +
+        s +
+        "<select>" +
+        x
+          .split("|")
+          .map(
+            (v, i) =>
+              "<option " + (i === y ? "selected" : "") + ">" + v + "</option>",
+          )
+          .join("") +
+        "</select></label>"
+      );
+    case "progress":
+      return (
+        '<progress aria-label="Task progress" max="100" value="' +
+        s +
+        '"></progress>'
+      );
+    case "divider":
+      return '<div class="rule"><span>General</span><hr><span>Advanced</span></div>';
+    case "heading":
+    case "section":
+    case "label":
+      return '<span class="sample ' + p.id + '">' + s + "</span>";
+    default:
+      return (
+        '<div class="field">' +
+        (p.id === "search" ? icon("search") : "") +
+        '<input autocomplete="off" type="' +
+        (p.id === "input" ? "text" : p.id) +
+        '" aria-label="' +
+        s +
+        '" placeholder="' +
+        s +
+        '"></div>'
+      );
+  }
+}
+function highlight(text) {
+  const re =
+    /(\/\/[^\n]*|c?"(?:[^"\\]|\\.)*"|\b(?:int|int32_t|char|auto|var|let|mut|void|pub|fn|loop|break|return|namespace|provide|defer|unsafe|mod|use|using|if|while|try|finally)\b|\b\d+\b|\b(?:Desktop|Window|MerUI|merui)\b)/g;
+  return text
+    .split(re)
+    .map((t, i) =>
+      i % 2
+        ? '<span class="' +
+          (t.startsWith("//")
+            ? "comment"
+            : t.includes('"')
+              ? "str"
+              : /^\d/.test(t)
+                ? "num"
+                : /Desktop|Window|[Mm]er/i.test(t)
+                  ? "type"
+                  : "keyword") +
+          '">' +
+          escapeHtml(t) +
+          "</span>"
+        : escapeHtml(t),
+    )
+    .join("");
+}
+function langBar() {
+  return (
+    '<div class="langs" role="group" aria-label="Language">' +
+    langs
+      .map(
+        (l) => '<button aria-pressed="' + (lang === l) + '">' + l + "</button>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function bindLang(fn) {
+  segmentEvents(document.querySelector(".langs"), (i) => {
+    lang = langs[i];
+    save("lang", lang);
+    fn();
+  });
+}
+async function copy(button, code) {
+  try {
+    await navigator.clipboard.writeText(code.textContent);
+    button.innerHTML = icon("tick") + "Copied";
+  } catch {
+    const r = document.createRange();
+    r.selectNodeContents(code);
+    const s = getSelection();
+    s.removeAllRanges();
+    s.addRange(r);
+    button.textContent = "Selected";
+  }
+  clearTimeout(button.timer);
+  button.timer = setTimeout(
+    () => (button.innerHTML = icon("copy") + "Copy"),
+    1800,
+  );
+}
+function updateCode() {
+  currentCode = source(active, lang, full, previewArgs);
+  $("usage").innerHTML = highlight(currentCode);
+  $("sourceFile").href = root + files[langs.indexOf(lang)];
+  $("sourceFile").innerHTML = files[langs.indexOf(lang)].slice(9) + icon("up");
+  $("fileNote").textContent = full
+    ? "Use this source in a copy of the linked example."
+    : "Inside an open window. Switch to Full program for the event loop.";
+}
+function preview() {
+  const p = active;
+  previewArgs = [...p.args];
+  const a = previewArgs;
+  const stage = $("stage");
+  stage.innerHTML = controlMarkup(p);
+  const status = $("state");
+  const change = (v) => {
+    status.textContent = v;
+    updateCode();
+  };
+  status.textContent = "Ready";
+  $("extra").innerHTML = "";
+  const field = stage.querySelector("input,select,button");
+  switch (p.id) {
+    case "button":
+    case "secondary":
+      field.onclick = () => {
+        field.textContent = p.id === "button" ? "Saved" : "Defaults restored";
+        change("Clicked");
+      };
+      break;
+    case "slider":
+      field.oninput = () => {
+        a[1] = Number(field.value);
+        field.style.setProperty("--val", field.value + "%");
+        change(field.value + "%");
+      };
+      field.oninput();
+      break;
+    case "select":
+      field.onchange = () => {
+        a[2] = field.selectedIndex;
+        change("Index " + a[2]);
+      };
+      field.onchange();
+      break;
+    case "toggle":
+    case "check":
+      field.onchange = () => {
+        a[1] = Number(field.checked);
+        change(field.checked ? "On" : "Off");
+      };
+      field.onchange();
+      break;
+    case "segments":
+      segmentEvents(stage, (i) => {
+        a[1] = i;
+        change("Index " + i);
+        if (i) stage.parentElement.dataset.theme = i === 1 ? "light" : "dark";
+        else delete stage.parentElement.dataset.theme;
+      });
+      delete stage.parentElement.dataset.theme;
+      change("Index 0");
+      break;
+    case "input":
+    case "password":
+    case "search":
+      field.oninput = () => change("Press Return");
+      field.onkeydown = (e) => {
+        if (e.key === "Enter")
+          change(
+            p.id === "password"
+              ? "Submitted"
+              : "Submitted · " +
+                  new TextEncoder().encode(field.value).length +
+                  " bytes",
+          );
+      };
+      change(p.id === "password" ? "Use dummy text" : "Press Return");
+      break;
+    case "progress": {
+      $("extra").innerHTML = range("Set progress", a[0]);
+      const r = $("extra").firstChild;
+      r.oninput = () => {
+        stage.firstChild.value = a[0] = Number(r.value);
+        r.style.setProperty("--val", r.value + "%");
+        change(r.value + "%");
+      };
+      r.oninput();
+      break;
+    }
+    case "heading":
+    case "section":
+    case "label": {
+      $("extra").innerHTML =
+        '<input type="text" aria-label="Sample text" maxlength="60" value="' +
+        a[0] +
+        '">';
+      const t = $("extra").firstChild;
+      t.oninput = () => {
+        stage.firstChild.textContent = a[0] = t.value.replaceAll("\0", "");
+        change("Edit text");
+      };
+      change("Edit text");
+      break;
+    }
+    default:
+      change("Static control");
+  }
+  updateCode();
+}
+function component(p) {
+  $("main").innerHTML = `<h1>${p.name}</h1><p class="lead">${p.description}</p>
+ <div class="wall component"><div class="window">${macTitle(p.name)}<div id="stage"></div></div></div>
+ <div class="caption bar"><output id="state" aria-live="polite"></output><div id="extra"></div><button id="reset">${icon("reset")}Reset</button></div>
+ <div class="sectionTitle"><h2>Usage</h2>${segmented(["Snippet", "Full program"], Number(full), "Code format")}</div>
+ <div class="codebox"><div class="codehead">${langBar()}<button id="copy">${icon("copy")}Copy</button></div><pre><code id="usage"></code></pre></div>
+ <div class="caption files"><span id="fileNote"></span><a id="sourceFile"></a></div>
+ <h2>Behavior</h2><p>${p.note}</p>
+ <p class="muted">This browser preview simulates the control. Changes to selectable values update the example code. <a href="#start">Set up the native runtime</a> to run it locally.</p>`;
+  $("reset").onclick = preview;
+  $("copy").onclick = () => copy($("copy"), $("usage"));
+  bindLang(updateCode);
+  segmentEvents(document.querySelector(".sectionTitle .seg"), (i) => {
+    full = Boolean(i);
+    updateCode();
+  });
+  preview();
+}
+const systems = ["macOS", "Windows", "Linux"];
+let os = systems.includes(pref("os"))
+  ? pref("os")
+  : /Win/.test(navigator.platform)
+    ? "Windows"
+    : "macOS";
+function gettingStarted() {
+  $("main").innerHTML = `<h1>Getting started</h1>
+ <p class="lead">Choose your platform and language to build a desktop example from source.</p>
+ <div class="sectionTitle"><h2>Build a window</h2>${segmented(systems, systems.indexOf(os), "Operating system")}</div>
+ <p id="requirements"></p>
+ <div class="codebox"><div class="codehead">${langBar()}<button id="copy">${icon("copy")}Copy</button></div>
+ <pre><code id="steps"></code></pre></div>
+ <p id="platformTip"></p>
+ <h2>Try another component</h2>
+ <p>Open a component, select <b>Full program</b> and copy the code. In a fresh working copy, replace the contents of <a id="targetFile"></a> and repeat the build commands from the desktop directory. Keep the manifest, headers and bindings in place.</p>
+ <h2>Handle an action</h2><p>Create controls on the main thread. Keep the positive handle each control returns. The event loop waits for a handle and returns zero when the window closes. Release the window before opening another one.</p>
+ <p><a href="${root}README.md">Read the platform guide ↗</a></p>`;
+  function commands() {
+    const mac = os === "macOS",
+      win = os === "Windows";
+    const requirements = mac
+      ? "Apple Silicon, macOS 15 or newer, Xcode Command Line Tools and Make."
+      : win
+        ? "An x64 Visual Studio developer PowerShell, CMake 3.21+ and the Qt 6 MSVC kit. Adjust the Qt directory below."
+        : "CMake 3.21+, a C++17 compiler and Qt 6.2+ Widgets. On Ubuntu, install build-essential, cmake and qt6-base-dev.";
+    $("requirements").textContent =
+      requirements +
+      ({
+        Blood:
+          " Install Blood 0.0.30." +
+          (win ? " Blood on Windows is experimental and requires LLVM." : ""),
+        Rust: " Install Rust with edition 2024 support.",
+        "C#": " Install the .NET 10 SDK.",
+      }[lang] || "");
+    const steps = ["git clone " + repo + ".git", "cd merui/desktop", ""];
+    if (!mac) {
+      if (win)
+        steps.push(
+          '$env:CMAKE_PREFIX_PATH = "C:/Qt/6.8.3/msvc2022_64"',
+          '$env:PATH = "$env:CMAKE_PREFIX_PATH/bin;$PWD/build/Release;$env:PATH"',
+        );
+      steps.push(
+        win
+          ? "cmake -S . -B build -A x64"
+          : "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release",
+        "cmake --build build --config Release --parallel",
+      );
+      if (!win)
+        steps.push(
+          'export LD_LIBRARY_PATH="$PWD/build${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"',
+        );
+    }
+    if (lang === "Blood") {
+      if (mac) steps.push("make blood", "./build/preferences");
+      else if (win)
+        steps.push(
+          "New-Item -ItemType Directory -Force blood/lib",
+          "Copy-Item build/Release/merui.lib blood/lib/",
+          "blood build preferences.main -o build/Release/preferences.exe",
+          "./build/Release/preferences.exe",
+        );
+      else
+        steps.push(
+          "mkdir -p blood/lib",
+          "cp build/libmerui.so blood/lib/",
+          "blood build preferences.main -o build/preferences",
+          "./build/preferences",
+        );
+    } else if (lang === "C#") {
+      steps.push(
+        mac
+          ? "make csharp"
+          : "dotnet build examples/csharp/Demo.csproj -o build/csharp",
+        "dotnet build/csharp/Demo.dll",
+      );
+    } else {
+      const name = { Rust: "rust", C: "c", "C++": "cpp" }[lang] + "-demo";
+      if (mac) steps.push("make build/" + name);
+      if (!mac && lang === "Rust")
+        steps.push(
+          "rustc --edition 2024 examples/rust/main.rs -L native=build" +
+            (win ? "/Release" : "") +
+            " -l dylib=merui -o build/rust-demo" +
+            (win ? ".exe" : ""),
+        );
+      steps.push(
+        "./build/" +
+          (win && lang !== "Rust" ? "Release/" : "") +
+          name +
+          (win ? ".exe" : ""),
+      );
+    }
+    $("steps").textContent = steps.join("\n");
+    $("platformTip").textContent = mac
+      ? "This example uses AppKit. Close the window to return to your terminal."
+      : "Keep the same terminal open so the app can find MerUI and the Qt runtime.";
+    $("targetFile").href = root + files[langs.indexOf(lang)];
+    $("targetFile").textContent = files[langs.indexOf(lang)];
+  }
+  bindLang(commands);
+  segmentEvents(document.querySelector(".sectionTitle .seg"), (i) => {
+    os = systems[i];
+    save("os", os);
+    commands();
+  });
+  $("copy").onclick = () => copy($("copy"), $("steps"));
+  commands();
+}
+function render() {
+  active = pages.find((p) => p.id === location.hash.slice(1)) || pages[0];
+  document.title = active.name + " · MerUI Desktop";
+  $("crumb").innerHTML =
+    '<a href="#overview">' +
+    active.group +
+    "</a>" +
+    icon("right") +
+    "<span>" +
+    active.name +
+    "</span>";
+  $("navigation")
+    .querySelectorAll("a")
+    .forEach((el) => {
+      if (el.hash === "#" + active.id) el.setAttribute("aria-current", "page");
+      else el.removeAttribute("aria-current");
+    });
+  if (active.id === "overview") overview();
+  else if (active.id === "start") gettingStarted();
+  else component(active);
+  const i = pages.indexOf(active);
+  $("main").insertAdjacentHTML(
+    "beforeend",
+    "<footer>" +
+      (i
+        ? '<a href="#' +
+          pages[i - 1].id +
+          '">' +
+          icon("left") +
+          pages[i - 1].name +
+          "</a>"
+        : "<span>MerUI 0.2.0</span>") +
+      (i < pages.length - 1
+        ? '<a href="#' +
+          pages[i + 1].id +
+          '">' +
+          pages[i + 1].name +
+          icon("right") +
+          "</a>"
+        : '<a href="#overview">Overview</a>') +
+      "</footer>",
+  );
+  drawer(false);
+  const selected = $("navigation").querySelector("[aria-current]");
+  if (selected) selected.scrollIntoView({ block: "nearest" });
+  window.scrollTo(0, 0);
+}
+window.onhashchange = () => {
+  render();
+  $("main").focus({ preventScroll: true });
+};
+render();

@@ -16,3 +16,9 @@ Work in `desktop/`. New contributions, code comments, examples and documentation
 - For a visual change, compare both themes and check labels, overflow and keyboard focus. Include the platform and compiler versions in the pull request.
 
 Report a reproducible problem with a small example, expected result and actual behavior. Keep personal data, access tokens and private screenshots out of public reports.
+
+## Documentation site
+
+The [documentation site](https://hacimertgokhan.github.io/merui/) is served from `docs/` on the main branch. Open `docs/index.html` locally or run `python3 -m http.server 8000 --directory docs`. No bundler or dependency installation is required.
+
+For new controls, update the metadata and code templates in `docs/catalog.js` and the browser preview in `docs/app.js`. Run `node tests/docs.cjs` from the repository root to check example coverage. Compile changed programs in a copy of the corresponding native example and check keyboard and touch interaction in both themes.
